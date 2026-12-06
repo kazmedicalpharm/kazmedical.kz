@@ -1,0 +1,634 @@
+// Сборка демо-сайта Kaz Medical: статичные страницы в папку site/.
+//   node build.mjs
+// Cloudflare Pages: команда сборки не нужна, папка публикации — site.
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { MODELS, OPTIONS } from './src/models.js';
+
+const OUT = 'site';
+mkdirSync(`${OUT}/assets`, { recursive: true });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- Данные ----------
+const COMPANY = {
+  legal: 'ТОО «Kaz Medical Pharm Group»', bin: '220540005866', address: 'г. Алматы, ул. Розыбакиева, 37Б',
+  office: 'г. Алматы, Жетысуский район, ул. Талант', phone: '8 771 687 65 23', phoneHref: '+77716876523',
+  phone2: '8 707 199 79 77', phone3: '8 747 546 90 27', email: 'kazmedical@list.ru', hours: 'Пн–Пт 9:00–19:00',
+};
+const RENDERS = { light: 'light', basic: 'basic', comfort: 'comfort', active: 'active', elite: 'elite' };
+const imgOf = (m) => (m.photos && m.photos.length ? { src: `/assets/img/p/${m.photos[0]}-s.webp`, render: false } : { src: `/assets/img/r/${RENDERS[m.id]}.webp`, render: true });
+const tierOf = { light: 'Базовая', basic: 'Двухсекционная', comfort: 'Санитарное оснащение', active: 'Электропривод', elite: 'Премиум' };
+
+const ACCESSORIES = [
+  { id: 'kolesa', slug: 'kolesa-s-tormoznymi-fiksatorami', opt: 'wheels', name: 'Колёса с тормозными фиксаторами', photos: ['037', '038', '039'], lead: 'Колёсные опоры для кроватей Kaz Medical. Позволяют перемещать кровать по отделению и надёжно фиксировать её на месте.' },
+  { id: 'ograzhdeniya', slug: 'bokovye-zashchitnye-ograzhdeniya', opt: 'rails', name: 'Боковые защитные ограждения', photos: ['021', '020', '022'], lead: 'Алюминиевые ограждения устанавливаются по бокам ложа и защищают пациента от падения с кровати.' },
+  { id: 'stolik', slug: 'stolik-dlya-kormleniya', opt: 'table', name: 'Столик для кормления', photos: ['029', '028', '030'], lead: 'Столик устанавливается над кроватью: для кормления, приёма лекарств и личных вещей пациента.' },
+  { id: 'infuzionnaya', slug: 'infuzionnaya-stoyka', opt: 'iv', name: 'Инфузионная стойка', photos: ['042'], lead: 'Стойка для размещения систем внутривенного введения препаратов. Крепится к кровати.' },
+  { id: 'stoyka', slug: 'stoyka-dlya-podtyagivaniya', opt: 'trapeze', name: 'Стойка для подтягивания', photos: ['064'], lead: 'Дуга с ручкой над кроватью помогает пациенту самостоятельно менять положение тела.' },
+  { id: 'matras', slug: 'matras-meditsinskiy', opt: 'mattress', name: 'Матрас медицинский', photos: ['018', '019'], lead: 'Секционный матрас в фирменном чехле Kaz Medical. Входит в комплект всех моделей кроватей.' },
+];
+const CARE = [
+  { id: 'sudno', slug: 'sudno-podkladnoe', name: 'Судно подкладное', photos: ['031', '032', '040'], lead: 'Подкладное судно для ухода за лежачими пациентами.' },
+  { id: 'utka', slug: 'utka-mochepriemnik', name: 'Утка-мочеприёмник', photos: ['035', '036'], lead: 'Мочеприёмник для лежачих пациентов.' },
+];
+// Изготовление под заказ — направления медицинской мебели
+const ORDER = [
+  ['kushetki', 'Кушетки медицинские', 'Смотровые и процедурные кушетки', 'couch'],
+  ['stoliki', 'Столики медицинские', 'Инструментальные и процедурные столики', 'tablecart'],
+  ['tumby', 'Тумбы прикроватные', 'Для палат стационаров и пансионатов', 'cabinet'],
+  ['shirmy', 'Ширмы медицинские', 'Одно-, двух- и трёхсекционные', 'screen'],
+  ['telezhki', 'Тележки медицинские', 'Для перевозки белья, медикаментов и инструментов', 'trolley'],
+  ['shkafy', 'Шкафы медицинские', 'Для медикаментов, документов и одежды', 'wardrobe'],
+  ['katalki', 'Носилки и каталки', 'Для перемещения пациентов', 'stretcher'],
+  ['detskie', 'Кровати детские', 'Для педиатрических отделений', 'crib'],
+];
+const ICONS = {
+  couch: '<path d="M6 30h36M8 30v8M40 30v8M6 30v-6h30a6 6 0 0 1 6 6M10 24v-4h8v4"/>',
+  tablecart: '<path d="M10 16h28M10 28h28M12 16v20M36 16v20"/><circle cx="12" cy="39" r="2"/><circle cx="36" cy="39" r="2"/>',
+  cabinet: '<rect x="12" y="8" width="24" height="32" rx="2"/><path d="M12 20h24M12 30h24M22 14h4M22 25h4M22 35h4"/>',
+  screen: '<path d="M8 10h10v26H8zM19 10h10v26H19zM30 10h10v26H30zM10 36v4M38 36v4"/>',
+  trolley: '<path d="M10 12h28v18H10zM10 21h28"/><circle cx="14" cy="36" r="3"/><circle cx="34" cy="36" r="3"/><path d="M38 12l4-4"/>',
+  wardrobe: '<rect x="10" y="6" width="28" height="36" rx="2"/><path d="M24 6v36M20 22v4M28 22v4"/>',
+  stretcher: '<path d="M6 22h36M10 22l-2 12M38 22l2 12M6 22l-3-3M42 22l3-3"/><circle cx="8" cy="36" r="2"/><circle cx="40" cy="36" r="2"/>',
+  crib: '<path d="M8 14v24M40 14v24M8 22h32M8 34h32M14 22v12M20 22v12M26 22v12M32 22v12"/>',
+};
+const icon = (k, s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+
+const DOCS = [
+  ...MODELS.map((m) => ({ type: 'ru', title: `Регистрационное удостоверение — ${m.name}`, note: 'Медицинское изделие' })),
+  ...MODELS.map((m) => ({ type: 'manual', title: `Руководство по эксплуатации — ${m.name}`, note: 'Инструкция для персонала' })),
+  { type: 'cert', title: 'Сертификат соответствия на продукцию', note: 'Кровати медицинские' },
+  { type: 'cert', title: 'Справка о государственной регистрации', note: COMPANY.legal },
+  { type: 'catalog', title: 'Каталог продукции Kaz Medical 2026', note: 'Модели, характеристики, оснащение' },
+];
+const DOC_TYPES = [['all', 'Все'], ['ru', 'Регистрационные удостоверения'], ['cert', 'Сертификаты'], ['manual', 'Инструкции'], ['catalog', 'Каталоги']];
+
+// Каталог: дерево разделов
+const TREE = [
+  { name: 'Собственное производство', made: true, items: [
+    { name: 'Кровати медицинские', href: '/krovati-meditsinskie', count: MODELS.length },
+    { name: 'Аксессуары к кроватям', href: '/aksessuary', count: ACCESSORIES.length },
+    { name: 'Изготовление под заказ', href: '/izgotovlenie-pod-zakaz', count: ORDER.length, subs: ORDER.slice(0, 4).map(([id, n]) => [n, `/izgotovlenie-pod-zakaz#${id}`]) },
+  ] },
+  { name: 'Поставка оборудования', items: [
+    { name: 'Средства ухода', href: '/sredstva-ukhoda', count: CARE.length },
+  ] },
+];
+
+// Все товары каталога для карточек, поиска и заявки
+const PRODUCTS = [
+  ...MODELS.map((m) => ({ id: m.id, kind: 'bed', href: `/${m.slug}`, name: m.name, sub: m.kind, img: imgOf(m), made: true,
+    specs: [['Секции', String(m.sections)], ['Регулировка', m.drive], ['Санитарное оснащение', m.included.includes('sanitary') ? 'есть' : 'нет']],
+    f: { sections: m.sections, drive: m.included.includes('motor') ? 'electric' : m.sections === 1 ? 'none' : 'manual', sanitary: m.included.includes('sanitary'), wheels: m.included.includes('wheels') } })),
+  ...ACCESSORIES.map((a) => ({ id: a.id, kind: 'acc', href: `/${a.slug}`, name: a.name, sub: 'Аксессуар к кроватям Kaz Medical', img: { src: `/assets/img/p/${a.photos[0]}-s.webp` }, made: true,
+    specs: [['Совместимость', compat(a.opt).filter(([, v]) => v !== '—').map(([n]) => n.replace('Kaz Medical ', '')).join(', ')]], f: {} })),
+  ...CARE.map((c) => ({ id: c.id, kind: 'care', href: `/${c.slug}`, name: c.name, sub: 'Средства ухода', img: { src: `/assets/img/p/${c.photos[0]}-s.webp` }, made: false, specs: [['Назначение', 'уход за лежачими пациентами']], f: {} })),
+];
+function compat(opt) {
+  return MODELS.map((m) => [m.name, m.included.includes(opt) ? 'в комплекте' : m.options.includes(opt) ? 'дополнительно' : '—']);
+}
+
+// ---------- Общие части страниц ----------
+const NAV = [['/o-kompanii', 'О компании'], ['/proizvodstvo', 'Производство'], ['/goszakupki', 'Госзакупкам'], ['/dokumenty', 'Документы'], ['/proekty', 'Проекты'], ['/dileram', 'Дилерам'], ['/kontakty', 'Контакты']];
+const svgCart = '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3.5l2.6 13.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 2-1.6L23.5 8H6.6"/><circle cx="10.5" cy="22" r="1.6"/><circle cx="19.5" cy="22" r="1.6"/></svg>';
+const svgGrid = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>`;
+const svgSearch = (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="m14 14 4.5 4.5"/></svg>`;
+const langs = '<div class="lang" role="group" aria-label="Язык сайта"><button aria-pressed="false" data-lang="kk">Қаз</button><button aria-pressed="true">Рус</button><button aria-pressed="false" data-lang="en">Eng</button><button aria-pressed="false" data-lang="zh">中文</button></div>';
+
+function header(active) {
+  return `
+<p class="demo">Демонстрационная версия сайта. Документы, проекты и часть разделов наполняются.</p>
+<div class="util"><div class="wrap">
+  <span>Алматы</span><span>${COMPANY.hours}</span>
+  <div class="soc soc--sm" data-soc aria-label="Мы на связи"></div>
+  <nav aria-label="Разделы">${NAV.map(([h, n]) => `<a href="${h}"${active === h ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+  ${langs}
+</div></div>
+<header class="head">
+  <div class="wrap row1">
+    <a class="logo" href="/" aria-label="Kaz Medical, на главную"><img class="mark" src="/assets/img/logo-mark.png" alt=""><img class="word" src="/assets/img/logo-word.png" alt="Kaz Medical"></a>
+    <button class="catalog-btn" id="catBtn" aria-expanded="false" aria-controls="mega">${svgGrid()}Каталог</button>
+    <div class="search-wrap" data-search>
+      <form class="search" role="search" onsubmit="return false"><input type="search" placeholder="Модель, товар или документ" aria-label="Поиск по сайту" autocomplete="off"><button aria-label="Найти">${svgSearch()}</button></form>
+      <div class="suggest" hidden></div>
+    </div>
+    <div class="contact"><strong><a href="tel:${COMPANY.phoneHref}">${COMPANY.phone}</a></strong><a class="wa" href="#" data-wa>Написать в WhatsApp</a></div>
+    <button class="burger" id="burger" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="2" y="4" width="16" height="2" rx="1"/><rect x="2" y="9" width="16" height="2" rx="1"/><rect x="2" y="14" width="16" height="2" rx="1"/></svg></button>
+    <a class="cart" href="/zayavka" aria-label="Корзина">${svgCart}<span class="badge" data-cart-count hidden>0</span><span class="lbl">Корзина</span></a>
+  </div>
+  <div class="mega" id="mega" hidden><div class="wrap mega-in" id="megaIn"></div></div>
+  <div class="wrap mobile-only m-tools">
+    <button class="catalog-btn" id="catBtnM">${svgGrid(16)}Каталог</button>
+    <div class="search-wrap" data-search>
+      <form class="search" role="search" onsubmit="return false"><input type="search" placeholder="Поиск по сайту" aria-label="Поиск по сайту" autocomplete="off"><button aria-label="Найти">${svgSearch(18)}</button></form>
+      <div class="suggest" hidden></div>
+    </div>
+  </div>
+</header>
+<div class="drawer" id="drawer" hidden><div class="drawer-in" id="drawerIn"></div></div>`;
+}
+
+function footer() {
+  return `
+<footer id="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="phones">
+        <div class="logo-foot"><img class="mark" src="/assets/img/logo-mark.png" alt=""><b>Kaz Medical</b></div>
+        <strong>${COMPANY.phone}</strong><strong>${COMPANY.phone2}</strong>
+        <p>Звонки и WhatsApp<br>${COMPANY.hours}</p>
+        <p>${COMPANY.email}</p>
+        <div class="soc soc--labels" data-soc data-labels></div>
+      </div>
+      <div><h3>Каталог</h3><ul>${MODELS.map((m) => `<li><a href="/${m.slug}">${m.name}</a></li>`).join('')}<li><a href="/aksessuary">Аксессуары</a></li><li><a href="/izgotovlenie-pod-zakaz">Под заказ</a></li></ul></div>
+      <div><h3>Компания</h3><ul><li><a href="/o-kompanii">О компании</a></li><li><a href="/proizvodstvo">Производство</a></li><li><a href="/proekty">Проекты</a></li><li><a href="/kontakty">Контакты</a></li></ul></div>
+      <div><h3>Заказчикам</h3><ul><li><a href="/goszakupki">Госзакупкам</a></li><li><a href="/dokumenty">Документы</a></li><li><a href="/dileram">Дилерам</a></li><li><a href="/konstruktor">Конструктор кровати</a></li><li><a href="/zayavka">Заявка на КП</a></li></ul></div>
+    </div>
+    <div class="bottom">
+      <span>© 2026 ${COMPANY.legal}, БИН ${COMPANY.bin}. ${COMPANY.address}</span>
+      <span>Политика конфиденциальности</span>
+    </div>
+  </div>
+</footer>
+<button class="helper-btn" id="helperBtn" aria-expanded="false" aria-controls="helper"><span class="av"><img src="/assets/img/logo-mark.png" alt=""></span>Помощник</button>
+<section class="helper" id="helper" hidden aria-label="Помощник Kaz Medical">
+  <header class="h-head"><span class="av"><img src="/assets/img/logo-mark.png" alt=""></span><div><strong>Помощник Kaz Medical</strong><small>подбор кровати и заявки</small></div><button class="x" id="hClose" aria-label="Закрыть помощника">×</button></header>
+  <div class="h-body" id="hBody"></div>
+  <form class="h-form" id="hForm"><input id="hInput" placeholder="Вопрос или номер телефона" aria-label="Сообщение помощнику"><button aria-label="Отправить"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M2.5 2.8 18 10 2.5 17.2l1.6-6.2L12 10 4.1 9z"/></svg></button></form>
+  <p class="h-note">Помощник отвечает по готовым сценариям, сложные вопросы передаёт менеджеру</p>
+</section>
+<div class="toast" id="toast" role="status"></div>`;
+}
+
+function page({ path, title, desc, active, body, cfg = false }) {
+  const html = `<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="icon" href="/assets/img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/styles.css">
+<script>window.__errors=[];addEventListener('error',function(e){__errors.push(e.message)});</script>
+</head>
+<body>
+${header(active)}
+${body}
+${footer()}
+<script src="/assets/data.js"></script>
+<script src="/assets/app.js"></script>
+${cfg ? '<script type="module" src="/assets/cfg.js"></script>' : ''}
+</body>
+</html>`;
+  const file = path === '/' ? 'index.html' : `${path.slice(1)}.html`;
+  writeFileSync(`${OUT}/${file}`, html);
+  return file;
+}
+
+const crumbs = (list) => `<nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a>${list.map(([h, n]) => `<span aria-hidden="true">/</span>${h ? `<a href="${h}">${n}</a>` : `<span>${n}</span>`}`).join('')}</nav>`;
+
+function sidebar(activeHref) {
+  return `<aside class="side" aria-label="Каталог">
+    <nav class="tree">
+      ${TREE.map((g, gi) => `${gi ? '<div class="sep"></div>' : ''}<h2${g.made ? ' class="made"' : ''}>${g.name}</h2>
+      <ul>${g.items.map((it) => `<li class="${activeHref === it.href ? 'open' : ''}"><a href="${it.href}">${it.name} <span>${it.count}</span></a>${it.subs ? `<ul>${it.subs.map(([n, h]) => `<li><a href="${h}">${n}</a></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`).join('')}
+    </nav>
+    <div class="docs-mini">
+      <h3>Документы</h3>
+      ${DOC_TYPES.slice(1).map(([id, n]) => `<a href="/dokumenty#${id}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13"/></svg>${n}</a>`).join('')}
+    </div>
+    <div class="equip">
+      <h3>Оснащаете отделение?</h3>
+      <p>Подберём кровати и оснащение под количество мест, подготовим коммерческое предложение и документы для закупки.</p>
+      <button data-open-helper="equip">Подобрать с помощником</button>
+    </div>
+  </aside>`;
+}
+
+function card(p) {
+  return `<article class="card" data-kind="${p.kind}" data-sections="${p.f.sections || ''}" data-drive="${p.f.drive || ''}" data-sanitary="${p.f.sanitary ? 1 : 0}" data-wheels="${p.f.wheels ? 1 : 0}">
+    <a class="ph" href="${p.href}"><img class="${p.img.render ? 'render' : ''}" src="${p.img.src}" alt="${esc(p.name)}" loading="lazy">${p.made ? '<span class="made-tag">Сделано в Казахстане</span>' : ''}</a>
+    <div class="body">
+      <a class="title" href="${p.href}"><h3>${esc(p.name)}</h3></a>
+      <ul class="specs">${p.specs.map(([k, v]) => `<li><span>${k}</span><span>${esc(v)}</span></li>`).join('')}</ul>
+      <div class="buy">
+        <div class="price"><strong>Цена по запросу</strong><span>зависит от комплектации</span></div>
+        <button class="add" data-add="${p.id}">В корзину</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function modelCard(m) {
+  const im = imgOf(m);
+  return `<a class="model" href="/${m.slug}">
+    <div class="pic"><img class="${im.render ? 'render' : ''}" src="${im.render ? im.src : `/assets/img/p/${m.photos[0]}-s.webp`}" alt="${esc(m.name)}" loading="lazy"><span class="tier">${tierOf[m.id]}</span></div>
+    <div class="body"><h3>${m.name}</h3><p class="kind">${m.kind}</p>
+      <ul><li><span>Секции</span><span>${m.sections}</span></li><li><span>Регулировка</span><span>${m.included.includes('motor') ? 'электро' : m.sections === 1 ? '—' : 'ручная'}</span></li><li><span>Санитарное</span><span>${m.included.includes('sanitary') ? 'есть' : 'нет'}</span></li></ul>
+      <span class="go">Подробнее о модели</span></div>
+  </a>`;
+}
+
+const cfgBlock = (model = 'basic', models) => `<section class="cfg" data-configurator data-model="${model}"${models ? ` data-models="${models}"` : ''}>
+  <div class="cfg-stage"><div class="cfg-canvas"></div><span class="cfg-tag">Визуализация комплектации</span><p class="cfg-hint"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8a6 6 0 0 1 10.5-4M14 8a6 6 0 0 1-10.5 4M12 1v3.5H8.5M4 15v-3.5h3.5"/></svg>Поверните кровать мышью или пальцем</p></div>
+  <div class="cfg-panel">
+    <div class="cfg-models" role="tablist" aria-label="Модель"></div>
+    <div><h3 class="cfg-title"></h3><p class="cfg-kind"></p></div>
+    <div class="cfg-group"><p>В комплекте</p><ul class="cfg-incl"></ul></div>
+    <div class="cfg-group"><p>Дополнительное оснащение</p><div class="cfg-opts"></div></div>
+    <label class="cfg-angle">Наклон спинки <input type="range" min="0" max="70" value="35"></label>
+    <p class="cfg-summary"></p>
+    <div class="cfg-actions"><button class="btn btn-main" data-cfg-request>Запросить КП на эту комплектацию</button></div>
+    <p class="cfg-note">Комплектация уйдёт менеджеру вместе с заявкой. Цена зависит от оснащения и количества.</p>
+  </div>
+</section>`;
+
+const reqBlock = `<div class="req"><h3>Реквизиты</h3><dl>
+  <div><dt>Наименование</dt><dd>${COMPANY.legal}</dd></div>
+  <div><dt>БИН</dt><dd>${COMPANY.bin}</dd></div>
+  <div><dt>Юридический адрес</dt><dd>${COMPANY.address}</dd></div>
+  <div><dt>Телефон</dt><dd>${COMPANY.phone}</dd></div>
+  <div><dt>Эл. почта</dt><dd>${COMPANY.email}</dd></div>
+</dl></div>`;
+
+const leadForm = (title, btn, extra = '') => `<form class="form" data-form>
+  <h3 style="font-size:21px">${title}</h3>
+  ${extra}
+  <div class="row2"><label>Организация<input name="org" placeholder="Название учреждения или компании"></label><label>Контактное лицо<input name="name" required placeholder="Имя и фамилия"></label></div>
+  <div class="row2"><label>Телефон<input name="phone" type="tel" required placeholder="+7"></label><label>Город<input name="city" placeholder="Город поставки"></label></div>
+  <label>Комментарий<textarea name="msg" placeholder="Количество кроватей, модели, сроки"></textarea></label>
+  <label class="consent"><input type="checkbox" required checked>Согласен на обработку персональных данных</label>
+  <button class="btn btn-main" type="submit">${btn}</button>
+</form>`;
+
+const STAGES = [['Металлокаркас', 'Раскрой и подготовка профиля'], ['Сварка', 'Сварка рамы и секций ложа'], ['Покраска', 'Порошково-полимерное покрытие'], ['Сборка', 'Механизмы, спинки, ложе'], ['Комплектация', 'Матрас и выбранное оснащение'], ['Сервис', 'Сопровождение после поставки']];
+
+// ---------- Страницы ----------
+const pages = [];
+
+// Главная
+pages.push(page({
+  path: '/', title: 'Kaz Medical — медицинские кровати от производителя в Казахстане', desc: 'Казахстанский производитель медицинских кроватей Kaz Medical: линейка от односекционной до кровати с электроприводом, конструктор комплектации, документы для госзакупок.',
+  cfg: true,
+  body: `<div class="wrap main">
+  ${sidebar('')}
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <span class="made-tag">Отечественный производитель</span>
+        <h1>Медицинские кровати от производителя в Казахстане</h1>
+        <p class="sub">Производим кровати в Алматы и поставляем медицинское оборудование для государственных и частных клиник, реабилитационных центров и домашнего ухода.</p>
+        <div class="actions"><a class="btn btn-main" href="/konstruktor">Собрать комплектацию</a><a class="btn btn-line" href="/zayavka">Запросить КП</a></div>
+        <div class="stats"><div><b>5 моделей</b><span>от односекционной до электрической</span></div><div><b>С 2022 года</b><span>собственное производство в Алматы</span></div><div><b>Для закупок</b><span>КП и документы на модели</span></div></div>
+      </div>
+      <div class="hero-img"><img src="/assets/img/p/128.webp" alt="Медицинская кровать Kaz Medical Comfort Plus"></div>
+    </section>
+    <div class="bar"><h2>Линейка кроватей</h2><div class="right"><a class="link" style="margin:0" href="/krovati-meditsinskie#sravnenie">Сравнить модели</a></div></div>
+    <div class="line">${MODELS.map(modelCard).join('')}</div>
+    <div class="bar"><h2>Аксессуары и оснащение</h2><div class="right"><a class="link" style="margin:0" href="/aksessuary">Все аксессуары</a></div></div>
+    <div class="grid">${PRODUCTS.filter((p) => p.kind === 'acc').slice(0, 3).map(card).join('')}</div>
+  </main>
+</div>
+<section class="sec sec--soft" id="konstruktor">
+  <div class="wrap">
+    <div class="sec-top"><div><h2>Соберите комплектацию кровати</h2><p class="lead">Выберите модель и оснащение — опции сразу появятся на кровати. Готовую комплектацию отправьте на расчёт.</p></div><a class="link" href="/konstruktor">Открыть на весь экран</a></div>
+    ${cfgBlock('basic')}
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-top"><div><h2>Собственное производство в Алматы</h2><p class="lead">Полный цикл: от металлического каркаса до сборки и комплектации. Поэтому модели можно адаптировать под требования заказчика.</p></div><a class="link" href="/proizvodstvo">О производстве</a></div>
+    <ol class="steps">${STAGES.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('')}</ol>
+    <div class="details" style="margin-top:20px">
+      <figure><img src="/assets/img/p/107-s.webp" alt=""><figcaption>Усиленный металлический каркас</figcaption></figure>
+      <figure><img src="/assets/img/p/055-s.webp" alt=""><figcaption>Механическая регулировка</figcaption></figure>
+      <figure><img src="/assets/img/p/123-s.webp" alt=""><figcaption>Санитарное оснащение</figcaption></figure>
+    </div>
+  </div>
+</section>
+<section class="sec sec--ink" id="gos">
+  <div class="wrap gov">
+    <div>
+      <h2>Для государственных закупок и тендеров</h2>
+      <p class="lead" style="margin-top:14px;font-size:16.5px">Работаем с государственными медицинскими учреждениями, частными клиниками и дилерами.</p>
+      <ul>
+        <li>Отечественное производство: кровати выпускаются в Казахстане</li>
+        <li>Коммерческое предложение на партию и техническая спецификация модели</li>
+        <li>Регистрационные удостоверения, сертификаты и инструкции к моделям</li>
+        <li>Поставка, сборка и сервисное сопровождение по договору</li>
+      </ul>
+      <div class="actions" style="margin-top:26px"><a class="btn" style="background:var(--cyan);color:var(--ink)" href="/goszakupki">Порядок работы с закупками</a><a class="btn btn-line" style="color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)" href="/dokumenty">Документы</a></div>
+    </div>
+    ${reqBlock}
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-top"><div><h2>Изготовление под заказ</h2><p class="lead">Кроме кроватей производим медицинскую мебель по техническому заданию заказчика.</p></div><a class="link" href="/izgotovlenie-pod-zakaz">Все направления</a></div>
+    <div class="cats">${ORDER.slice(0, 8).map(([id, n, d, ic]) => `<a class="cat" href="/izgotovlenie-pod-zakaz#${id}"><span class="ico">${icon(ic)}</span><h3>${n}</h3><p>${d}</p></a>`).join('')}</div>
+  </div>
+</section>
+<section class="sec sec--soft proj" id="proj">
+  <div class="wrap">
+    <div class="sec-top"><div><h2>Кровати Kaz Medical в клиниках</h2><p class="lead">Отделения, которые уже работают на нашем оборудовании.</p></div><a class="link" href="/proekty">Все проекты</a></div>
+    <figure style="margin:0"><img src="/assets/img/ward.jpg" alt="Приёмное отделение, оснащённое кроватями Kaz Medical"><figcaption><strong>Приёмное отделение</strong><span>Кровати Kaz Medical с туалетным устройством, столиками и стойками</span></figcaption></figure>
+  </div>
+</section>`,
+}));
+
+// Каталог целиком
+pages.push(page({
+  path: '/katalog', title: 'Каталог — Kaz Medical', desc: 'Каталог Kaz Medical: медицинские кровати, аксессуары, средства ухода и изготовление медицинской мебели под заказ.', active: '',
+  body: `<div class="wrap">${crumbs([[null, 'Каталог']])}<div class="page-head"><h1>Каталог продукции</h1><p class="lead">Медицинские кровати собственного производства, аксессуары к ним и средства ухода. Цены — по запросу: зависят от комплектации и количества.</p></div></div>
+<div class="wrap catalog">
+  <aside>
+    ${sidebar('').replace('<aside class="side" aria-label="Каталог">', '<div class="side">').replace(/<\/aside>$/, '</div>')}
+    <form class="filters" data-filters>
+      <h3>Подбор кровати</h3>
+      <fieldset><legend>Тип товара</legend><label><input type="checkbox" name="kind" value="bed">Кровати</label><label><input type="checkbox" name="kind" value="acc">Аксессуары</label><label><input type="checkbox" name="kind" value="care">Средства ухода</label></fieldset>
+      <fieldset><legend>Секции ложа</legend><label><input type="checkbox" name="sections" value="1">1 секция</label><label><input type="checkbox" name="sections" value="2">2 секции</label><label><input type="checkbox" name="sections" value="4">4 секции</label></fieldset>
+      <fieldset><legend>Регулировка</legend><label><input type="checkbox" name="drive" value="manual">Механическая</label><label><input type="checkbox" name="drive" value="electric">Электропривод</label></fieldset>
+      <fieldset><legend>Оснащение</legend><label><input type="checkbox" name="sanitary" value="1">Санитарное оснащение</label><label><input type="checkbox" name="wheels" value="1">Колёса в комплекте</label></fieldset>
+      <button type="reset">Сбросить фильтры</button>
+    </form>
+  </aside>
+  <main>
+    <div class="bar" style="margin-top:0"><span class="found" data-found></span><div class="right"><select class="sort" aria-label="Сортировка"><option>По порядку линейки</option><option>Сначала кровати</option></select><div class="view" role="group" aria-label="Вид"><button aria-pressed="true" data-view="grid" aria-label="Плиткой">${svgGrid(16)}</button><button aria-pressed="false" data-view="list" aria-label="Списком"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="14" height="2.4" rx="1"/><rect x="1" y="6.8" width="14" height="2.4" rx="1"/><rect x="1" y="11.6" width="14" height="2.4" rx="1"/></svg></button></div></div></div>
+    <div class="grid" data-grid>${PRODUCTS.map(card).join('')}</div>
+    <p class="empty" data-empty hidden>По выбранным фильтрам ничего не нашлось. Сбросьте фильтры или спросите помощника.</p>
+  </main>
+</div>`,
+}));
+
+// Кровати: линейка и сравнение
+pages.push(page({
+  path: '/krovati-meditsinskie', title: 'Медицинские кровати Kaz Medical — 5 моделей от производителя', desc: 'Медицинские кровати Kaz Medical: Light, Basic, Comfort Plus, Active, Elite. Сравнение моделей, характеристики, комплектация.',
+  cfg: true,
+  body: `<div class="wrap">${crumbs([['/katalog', 'Каталог'], [null, 'Кровати медицинские']])}
+  <div class="page-head"><h1>Медицинские кровати</h1><p class="lead">Пять моделей собственного производства: от односекционной кровати для пансионатов до многофункциональной кровати с электроприводом и поворотом пациента. Все модели — с матрасом в комплекте и производятся в Казахстане.</p></div>
+  <div class="line">${MODELS.map(modelCard).join('')}</div>
+</div>
+<section class="sec" id="sravnenie"><div class="wrap">
+  <div class="sec-top"><div><h2>Сравнение моделей</h2><p class="lead">Основные отличия линейки. Полные характеристики — на странице каждой модели.</p></div></div>
+  <div class="compare-wrap"><table class="compare">
+    <thead><tr><th></th>${MODELS.map((m) => `<th><a href="/${m.slug}">${m.name.replace('Kaz Medical ', '')}</a><small>${tierOf[m.id]}</small></th>`).join('')}</tr></thead>
+    <tbody>
+      <tr><th>Габариты</th>${MODELS.map((m) => `<td>${m.specs[0][1]}</td>`).join('')}</tr>
+      <tr><th>Секции ложа</th>${MODELS.map((m) => `<td>${m.sections}</td>`).join('')}</tr>
+      <tr><th>Регулировка</th>${MODELS.map((m) => `<td>${m.drive}</td>`).join('')}</tr>
+      ${['sanitary', 'wheels', 'rails', 'table', 'iv', 'trapeze'].map((k) => `<tr><th>${OPTIONS[k].name}</th>${MODELS.map((m) => `<td>${m.included.includes(k) ? '<span class="yes">в комплекте</span>' : m.options.includes(k) ? 'дополнительно' : '<span class="no">—</span>'}</td>`).join('')}</tr>`).join('')}
+      <tr><th>Регулировка высоты</th>${MODELS.map((m) => `<td>${m.id === 'elite' ? '<span class="yes">электрическая</span>' : '<span class="no">—</span>'}</td>`).join('')}</tr>
+      <tr><th>Поворот пациента на бок</th>${MODELS.map((m) => `<td>${m.id === 'elite' ? '<span class="yes">есть</span>' : '<span class="no">—</span>'}</td>`).join('')}</tr>
+      <tr><th>Матрас</th>${MODELS.map(() => '<td><span class="yes">в комплекте</span></td>').join('')}</tr>
+    </tbody>
+  </table></div>
+</div></section>
+<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Соберите комплектацию</h2><p class="lead">Включайте опции — они появятся на кровати.</p></div></div>${cfgBlock('comfort')}</div></section>`,
+}));
+
+// Страницы моделей
+MODELS.forEach((m, i) => {
+  const photos = m.photos.length ? m.photos : [];
+  const others = MODELS.filter((x) => x.id !== m.id);
+  const gallery = photos.length
+    ? `<div class="gallery" data-gallery><div class="g-main"><img src="/assets/img/p/${photos[0]}.webp" alt="${esc(m.title)}"></div><div class="thumbs">${photos.map((p, j) => `<button data-src="/assets/img/p/${p}.webp" aria-current="${j === 0}"><img src="/assets/img/p/${p}-s.webp" alt="" loading="lazy"></button>`).join('')}</div></div>`
+    : `<div class="gallery"><div class="g-main"><img class="render" src="/assets/img/r/${m.id}.webp" alt="${esc(m.title)}"><span class="vis">Визуализация модели. Фото появятся после съёмки</span></div></div>`;
+  pages.push(page({
+    path: `/${m.slug}`, title: `${m.title} — купить от производителя | Kaz Medical`, desc: `${m.lead} Габариты ${m.specs[0][1]}. Производство: Казахстан.`,
+    cfg: true,
+    body: `<div class="wrap">${crumbs([['/katalog', 'Каталог'], ['/krovati-meditsinskie', 'Кровати медицинские'], [null, m.name]])}
+  <div class="product">
+    ${gallery}
+    <div class="info">
+      <div class="badges"><span class="pbadge">Сделано в Казахстане</span><span class="pbadge">Матрас в комплекте</span></div>
+      <h1>${m.title}</h1>
+      <p class="kind">${m.kind}</p>
+      <p class="lead">${m.lead}</p>
+      <ul class="keyspecs">${m.specs.slice(0, 5).map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join('')}</ul>
+      <div class="pricebox">
+        <strong>Цена по запросу</strong>
+        <p>Стоимость зависит от комплектации и количества. Для закупок подготовим коммерческое предложение и документы.</p>
+        <div class="actions"><button class="btn btn-main" data-add="${m.id}">В корзину</button><a class="btn btn-line" href="#komplektatsiya">Собрать комплектацию</a><a class="btn btn-wa" href="#" data-wa>WhatsApp</a></div>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs-nav" aria-label="Разделы страницы"><a href="#opisanie">Описание</a><a href="#harakteristiki">Характеристики</a><a href="#komplektatsiya">Комплектация и конструктор</a><a href="#dokumenty">Документы</a><a href="#dostavka">Доставка и сборка</a></nav>
+  <section class="pblock" id="opisanie"><h2>Описание</h2><div class="prose"><p>${m.lead}</p><p>${m.text}</p><h3>Область применения</h3><p>${m.apply}</p></div></section>
+  <section class="pblock" id="harakteristiki"><h2>Характеристики</h2><table class="spec-table"><tbody>${m.specs.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
+  <section class="pblock" id="komplektatsiya"><h2>Комплектация</h2>
+    <div class="kit" style="margin-bottom:30px"><div><h3>В комплекте</h3><ul>${[...m.included.map((k) => OPTIONS[k].name), ...(m.kit || []).filter((n) => !/Матрас|Инфузионная|Столик/.test(n))].map((n) => `<li>${n}</li>`).join('')}</ul></div>
+    <div class="opt"><h3>Дополнительное оснащение</h3><ul>${m.options.map((k) => `<li>${OPTIONS[k].name} — ${OPTIONS[k].note.toLowerCase()}</li>`).join('')}</ul></div></div>
+    ${cfgBlock(m.id, m.id)}
+  </section>
+  <section class="pblock" id="dokumenty"><h2>Документы</h2><div class="doc-rows">
+    ${[`Регистрационное удостоверение — ${m.name}`, `Руководство по эксплуатации — ${m.name}`, 'Сертификат соответствия на продукцию'].map((t) => `<a href="/dokumenty"><span class="ico">PDF</span><span class="t">${t}<small>Будет доступен для скачивания</small></span><span class="st">загружается</span><span class="d">В раздел документов</span></a>`).join('')}
+  </div></section>
+  <section class="pblock" id="dostavka" style="border-bottom:0"><h2>Доставка и сборка</h2><div class="prose"><p>Условия доставки и сборки обсуждаются индивидуально: зависят от количества кроватей, города и сроков. Менеджер назовёт их вместе с коммерческим предложением.</p></div></section>
+</div>
+<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Другие модели линейки</h2></div><a class="link" href="/krovati-meditsinskie#sravnenie">Сравнить все модели</a></div><div class="line" style="grid-template-columns:repeat(4,minmax(0,1fr))">${others.map(modelCard).join('')}</div></div></section>`,
+  }));
+});
+
+// Аксессуары и средства ухода
+const listPage = (path, title, h1, lead, items, crumb) => page({
+  path, title, desc: lead,
+  body: `<div class="wrap">${crumbs([['/katalog', 'Каталог'], [null, crumb]])}<div class="page-head"><h1>${h1}</h1><p class="lead">${lead}</p></div></div>
+<div class="wrap main">${sidebar(path)}<main><div class="grid">${items.map(card).join('')}</div></main></div>`,
+});
+pages.push(listPage('/aksessuary', 'Аксессуары к медицинским кроватям — Kaz Medical', 'Аксессуары к кроватям', 'Оснащение для кроватей Kaz Medical: колёса, ограждения, столики, стойки и матрасы. Совместимость с моделями указана в карточке.', PRODUCTS.filter((p) => p.kind === 'acc'), 'Аксессуары к кроватям'));
+pages.push(listPage('/sredstva-ukhoda', 'Средства ухода — Kaz Medical', 'Средства ухода', 'Средства для ухода за лежачими пациентами. Поставляем вместе с кроватями.', PRODUCTS.filter((p) => p.kind === 'care'), 'Средства ухода'));
+
+[...ACCESSORIES, ...CARE].forEach((a) => {
+  const isAcc = !!a.opt;
+  pages.push(page({
+    path: `/${a.slug}`, title: `${a.name} — Kaz Medical`, desc: a.lead,
+    body: `<div class="wrap">${crumbs([['/katalog', 'Каталог'], [isAcc ? '/aksessuary' : '/sredstva-ukhoda', isAcc ? 'Аксессуары к кроватям' : 'Средства ухода'], [null, a.name]])}
+  <div class="product">
+    <div class="gallery" data-gallery><div class="g-main"><img src="/assets/img/p/${a.photos[0]}.webp" alt="${esc(a.name)}"></div>${a.photos.length > 1 ? `<div class="thumbs">${a.photos.map((p, j) => `<button data-src="/assets/img/p/${p}.webp" aria-current="${j === 0}"><img src="/assets/img/p/${p}-s.webp" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
+    <div class="info">
+      <div class="badges">${isAcc ? '<span class="pbadge">Сделано в Казахстане</span>' : '<span class="pbadge">Поставка</span>'}</div>
+      <h1>${a.name}</h1>
+      <p class="lead">${a.lead}</p>
+      ${isAcc ? `<h3 style="margin-top:24px;font-size:17px">Совместимость с моделями</h3><ul class="keyspecs">${compat(a.opt).map(([n, v]) => `<li><span>${n}</span><span>${v}</span></li>`).join('')}</ul>` : ''}
+      <div class="pricebox"><strong>Цена по запросу</strong><p>Поставляется отдельно или вместе с кроватями.</p><div class="actions"><button class="btn btn-main" data-add="${a.id}">В корзину</button><a class="btn btn-wa" href="#" data-wa>WhatsApp</a></div></div>
+    </div>
+  </div>
+</div>`,
+  }));
+});
+
+// Изготовление под заказ
+pages.push(page({
+  path: '/izgotovlenie-pod-zakaz', title: 'Медицинская мебель под заказ — Kaz Medical', desc: 'Изготовление медицинской мебели под заказ: кушетки, столики, тумбы, ширмы, тележки, шкафы, каталки, детские кровати.',
+  body: `<div class="wrap">${crumbs([['/katalog', 'Каталог'], [null, 'Изготовление под заказ']])}<div class="page-head"><h1>Медицинская мебель под заказ</h1><p class="lead">Собственное производство позволяет выпускать медицинскую мебель по техническому заданию: размеры, комплектация и количество — под ваше учреждение или закупку.</p></div>
+  <div class="cats">${ORDER.map(([id, n, d, ic]) => `<div class="cat" id="${id}"><span class="ico">${icon(ic)}</span><h3>${n}</h3><p>${d}</p><button class="more" style="border:0;background:none;padding:0;text-align:left;cursor:pointer" data-order="${n}">Запросить расчёт</button></div>`).join('')}</div>
+</div>
+<section class="sec"><div class="wrap"><div class="sec-top"><div><h2>Как мы работаем с заказом</h2></div></div>
+  <ol class="steps steps--5"><li><b>Задание</b><span>Ваше ТЗ или техническая спецификация закупки</span></li><li><b>Расчёт</b><span>Стоимость, сроки, материалы</span></li><li><b>Договор</b><span>Согласование и подписание</span></li><li><b>Производство</b><span>Изготовление в Алматы</span></li><li><b>Поставка</b><span>Доставка, сборка, документы</span></li></ol>
+</div></section>
+<section class="sec sec--soft"><div class="wrap gov"><div><h2>Запросить расчёт изделия</h2><p class="lead" style="margin-top:12px">Опишите изделие или приложите техническую спецификацию — подготовим расчёт и сроки.</p></div><div class="panel">${leadForm('Заявка на изготовление', 'Отправить заявку')}</div></div></section>`,
+}));
+
+// Конструктор
+pages.push(page({
+  path: '/konstruktor', title: 'Конструктор медицинской кровати — Kaz Medical', desc: 'Соберите комплектацию медицинской кровати Kaz Medical: модель, колёса, ограждения, столик, стойки.',
+  cfg: true,
+  body: `<div class="wrap">${crumbs([[null, 'Конструктор кровати']])}<div class="page-head"><h1>Конструктор кровати</h1><p class="lead">Выберите модель и дополнительное оснащение. Опции появляются на кровати, а готовую комплектацию можно отправить на расчёт одной кнопкой.</p></div>${cfgBlock('basic')}<div style="height:64px"></div></div>`,
+}));
+
+// Корзина-заявка
+pages.push(page({
+  path: '/zayavka', title: 'Корзина — запрос коммерческого предложения | Kaz Medical', desc: 'Соберите товары и комплектации и отправьте запрос коммерческого предложения.',
+  body: `<div class="wrap">${crumbs([[null, 'Корзина']])}<div class="page-head"><h1>Корзина</h1><p class="lead">Соберите модели и оснащение, укажите количество и отправьте запрос. Менеджер подготовит коммерческое предложение и документы.</p></div>
+<div class="cart-page">
+  <div><div class="cart-list" data-cart-list></div><p class="empty" data-cart-empty hidden>Корзина пока пуста. <a class="link" href="/katalog" style="margin:0">Перейти в каталог</a> или <a class="link" href="/konstruktor" style="margin:0">собрать кровать в конструкторе</a>.</p></div>
+  <div class="panel">${leadForm('Запрос коммерческого предложения', 'Отправить запрос', '<div class="seg" role="radiogroup" aria-label="Тип заказчика"><label><input type="radio" name="type" value="gov" checked>Госучреждение</label><label><input type="radio" name="type" value="biz">Компания</label><label><input type="radio" name="type" value="person">Частное лицо</label></div>')}</div>
+</div></div>`,
+}));
+
+// О компании
+pages.push(page({
+  path: '/o-kompanii', title: 'О компании Kaz Medical Pharm Group', desc: 'Kaz Medical Pharm Group — казахстанский производитель медицинских кроватей и поставщик медицинского оборудования с 2022 года.', active: '/o-kompanii',
+  body: `<div class="wrap">${crumbs([[null, 'О компании']])}<div class="page-head"><h1>Kaz Medical Pharm Group</h1><p class="lead">Отечественный производитель медицинских кроватей и поставщик медицинского и реабилитационного оборудования для государственных и частных медицинских учреждений.</p></div></div>
+<section class="sec" style="padding-top:10px"><div class="wrap gov">
+  <div class="prose">
+    <p>Компания основана в 2022 году и развивается семейной командой. Наша цель — развивать отечественное производство и показывать, что казахстанский продукт может быть надёжнее импортных аналогов.</p>
+    <p>Мы выпускаем медицинские кровати по цене ниже среднерыночной и не экономим на качестве: металл увеличенной толщины, прочный металлический каркас и надёжные комплектующие.</p>
+    <h3>Миссия</h3>
+    <p>Заменить устаревшее оборудование в медицинских учреждениях современными функциональными кроватями отечественного производства и повысить качество медицинской помощи в Казахстане.</p>
+    <h3>Для кого мы работаем</h3>
+    <p>Больницы и поликлиники, частные клиники, реабилитационные центры, дома престарелых, а также семьи, которые ухаживают за маломобильными пациентами дома.</p>
+  </div>
+  ${reqBlock}
+</div></section>
+<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Что для нас важно</h2></div></div>
+  <div class="feat"><div><b>Доступная цена</b><span>Собственное производство без наценки импортёра</span></div><div><b>Прочность</b><span>Усиленный каркас и порошково-полимерное покрытие</span></div><div><b>Качество</b><span>Контроль на каждом этапе — от каркаса до комплектации</span></div></div>
+</div></section>
+<section class="sec proj"><div class="wrap"><figure style="margin:0"><img src="/assets/img/ward.jpg" alt=""><figcaption><strong>Наши кровати в работе</strong><span>Приёмное отделение, оснащённое кроватями Kaz Medical</span></figcaption></figure></div></section>`,
+}));
+
+// Производство
+pages.push(page({
+  path: '/proizvodstvo', title: 'Производство медицинских кроватей в Алматы — Kaz Medical', desc: 'Собственное производство медицинских кроватей Kaz Medical в Алматы: металлокаркас, сварка, покраска, сборка, комплектация, сервис.', active: '/proizvodstvo',
+  body: `<div class="wrap">${crumbs([[null, 'Производство']])}<div class="page-head"><h1>Производство в Алматы</h1><p class="lead">Полный цикл изготовления медицинских кроватей — от металлического каркаса до комплектации и сервиса. Собственная производственная и складская база.</p></div>
+  <ol class="steps">${STAGES.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('')}</ol>
+</div>
+<section class="sec"><div class="wrap prod" style="background:none"><div class="details" style="grid-template-rows:260px 260px">
+  <figure><img src="/assets/img/p/107.webp" alt=""><figcaption>Рама и секции ложа</figcaption></figure>
+  <figure><img src="/assets/img/p/055.webp" alt=""><figcaption>Механическая регулировка</figcaption></figure>
+  <figure><img src="/assets/img/p/134.webp" alt=""><figcaption>Рукоятки регулировки секций</figcaption></figure>
+</div><p class="muted" style="margin-top:12px;font-size:14px">Фото и видео цеха появятся после съёмки производства.</p></div></section>
+<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Преимущества собственного производства</h2></div></div>
+  <div class="feat">
+    <div><b>Производственная и складская база</b><span>Изготовление и хранение продукции в Алматы</span></div>
+    <div><b>Адаптация под заказчика</b><span>Быстро дорабатываем модели под требования учреждения</span></div>
+    <div><b>Масштабирование</b><span>Возможность увеличить выпуск под крупные поставки</span></div>
+    <div><b>Себестоимость ниже импорта</b><span>Нет затрат на ввоз и наценки посредников</span></div>
+    <div><b>Сервисное сопровождение</b><span>Обслуживание после поставки</span></div>
+    <div><b>Развитие технологий</b><span>Изучаем опыт ведущих производителей и внедряем современные методы сборки</span></div>
+  </div>
+</div></section>`,
+}));
+
+// Госзакупкам
+pages.push(page({
+  path: '/goszakupki', title: 'Для госзакупок и тендеров — Kaz Medical', desc: 'Медицинские кровати отечественного производства для государственных закупок: коммерческие предложения, техническая спецификация, документы, поставка.', active: '/goszakupki',
+  body: `<div class="wrap">${crumbs([[null, 'Госзакупкам']])}<div class="page-head"><h1>Для государственных закупок и тендеров</h1><p class="lead">Поставляем медицинские кровати отечественного производства государственным медицинским учреждениям. Готовим коммерческие предложения, технические характеристики и документы для закупки.</p></div></div>
+<section class="sec" style="padding-top:10px"><div class="wrap"><div class="sec-top"><div><h2>Порядок работы</h2></div></div>
+  <ol class="steps steps--5"><li><b>Запрос</b><span>Количество, модели и сроки поставки</span></li><li><b>КП и документы</b><span>Коммерческое предложение, характеристики, удостоверения</span></li><li><b>Закупка</b><span>Участие в закупке или договор</span></li><li><b>Поставка</b><span>Доставка и сборка в учреждении</span></li><li><b>Сервис</b><span>Сопровождение после поставки</span></li></ol>
+</div></section>
+<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Что мы предоставляем</h2></div></div>
+  <div class="feat">
+    <div><b>Отечественное производство</b><span>Кровати выпускаются в Казахстане, в Алматы</span></div>
+    <div><b>Технические характеристики</b><span>Габариты, секции, регулировка и оснащение каждой модели</span></div>
+    <div><b>Документы на продукцию</b><span>Регистрационные удостоверения, сертификаты, инструкции</span></div>
+    <div><b>Коммерческое предложение</b><span>На партию, с учётом комплектации и доставки</span></div>
+    <div><b>Комплектация под задание</b><span>Опции подбираются под требования закупки</span></div>
+    <div><b>Реквизиты и договор</b><span>Работаем по договору с юридическими лицами</span></div>
+  </div>
+</div></section>
+<section class="sec"><div class="wrap gov"><div><h2>Запросить документы для закупки</h2><p class="lead" style="margin-top:12px">Укажите модели и количество — пришлём коммерческое предложение и документы.</p><div style="margin-top:26px">${reqBlock}</div></div><div class="panel">${leadForm('Запрос для закупки', 'Отправить запрос')}</div></div></section>`,
+}));
+
+// Документы
+pages.push(page({
+  path: '/dokumenty', title: 'Документы — Kaz Medical', desc: 'Регистрационные удостоверения, сертификаты, инструкции и каталоги Kaz Medical.', active: '/dokumenty',
+  body: `<div class="wrap">${crumbs([[null, 'Документы']])}<div class="page-head"><h1>Документы</h1><p class="lead">Регистрационные удостоверения, сертификаты, инструкции и каталоги. Документы для закупки также отправим по запросу.</p></div>
+  <div class="docs-filter" data-docs-filter>${DOC_TYPES.map(([id, n], i) => `<button aria-pressed="${i === 0}" data-type="${id}">${n}</button>`).join('')}</div>
+  <div class="doc-rows" data-docs>${DOCS.map((d) => `<a href="#" data-type="${d.type}"><span class="ico">PDF</span><span class="t">${d.title}<small>${d.note}</small></span><span class="st">загружается</span><span class="d">Скачать</span></a>`).join('')}</div>
+  <div style="height:64px"></div>
+</div>`,
+}));
+
+// Проекты
+pages.push(page({
+  path: '/proekty', title: 'Проекты — Kaz Medical', desc: 'Медицинские учреждения, оснащённые кроватями Kaz Medical.', active: '/proekty',
+  body: `<div class="wrap">${crumbs([[null, 'Проекты']])}<div class="page-head"><h1>Проекты</h1><p class="lead">Медицинские учреждения, которые работают на кроватях Kaz Medical.</p></div></div>
+<section class="sec proj" style="padding-top:0"><div class="wrap"><figure style="margin:0"><img src="/assets/img/ward.jpg" alt="Приёмное отделение, оснащённое кроватями Kaz Medical"><figcaption><strong>Приёмное отделение</strong><span>Кровати с туалетным устройством, столиками для кормления, стойками для подтягивания и инфузионными стойками</span></figcaption></figure>
+<p class="muted" style="margin-top:14px">Новые проекты добавляются после согласования с учреждениями.</p></div></section>`,
+}));
+
+// Дилерам
+pages.push(page({
+  path: '/dileram', title: 'Дилерам — Kaz Medical', desc: 'Сотрудничество с дилерами: продукция отечественного производства, документы, материалы для продаж.', active: '/dileram',
+  body: `<div class="wrap">${crumbs([[null, 'Дилерам']])}<div class="page-head"><h1>Дилерам и партнёрам</h1><p class="lead">Приглашаем к сотрудничеству дилеров медицинского оборудования в регионах Казахстана и за его пределами.</p></div></div>
+<section class="sec sec--soft"><div class="wrap"><div class="feat">
+  <div><b>Цены производителя</b><span>Работаете напрямую с производством, без посредников</span></div>
+  <div><b>Склад в Алматы</b><span>Отгрузка продукции со склада производителя</span></div>
+  <div><b>Документы на продукцию</b><span>Удостоверения, сертификаты и инструкции к моделям</span></div>
+  <div><b>Материалы для продаж</b><span>Фото моделей, каталог и описания на трёх языках</span></div>
+  <div><b>Комплектация под клиента</b><span>Опции и изготовление под заказ</span></div>
+  <div><b>Изготовление под заказ</b><span>Медицинская мебель по техническому заданию</span></div>
+</div><p class="muted" style="margin-top:14px">Условия сотрудничества обсуждаются индивидуально.</p></div></section>
+<section class="sec"><div class="wrap gov"><div><h2>Стать дилером</h2><p class="lead" style="margin-top:12px">Оставьте контакты — менеджер расскажет об условиях.</p></div><div class="panel">${leadForm('Заявка дилера', 'Отправить заявку')}</div></div></section>`,
+}));
+
+// Контакты
+pages.push(page({
+  path: '/kontakty', title: 'Контакты — Kaz Medical', desc: `Kaz Medical: ${COMPANY.phone}, ${COMPANY.email}. Алматы.`, active: '/kontakty',
+  body: `<div class="wrap">${crumbs([[null, 'Контакты']])}<div class="page-head"><h1>Контакты</h1></div>
+<div class="contacts">
+  <div class="c-list">
+    <div><span>Отдел продаж, звонки и WhatsApp</span><strong>${COMPANY.phone}</strong><strong>${COMPANY.phone2}</strong></div>
+    <div><span>Дополнительный телефон</span><strong>${COMPANY.phone3}</strong></div>
+    <div><span>Электронная почта</span><strong>${COMPANY.email}</strong></div>
+    <div><span>Режим работы</span><strong>${COMPANY.hours}</strong></div>
+    <div><span>Адрес</span><strong>${COMPANY.office}</strong></div>
+    <div class="soc" data-soc></div>
+  </div>
+  <div class="map" role="img" aria-label="Карта: Алматы, улица Талант">
+    <svg class="pin" viewBox="0 0 44 56" aria-hidden="true"><path d="M22 2C11 2 3 10 3 21c0 14 19 33 19 33s19-19 19-33C41 10 33 2 22 2Z" fill="#12263A"/><circle cx="22" cy="21" r="7" fill="#12B5E5"/></svg>
+    <div class="bar"><div><b>Kaz Medical</b><small>${COMPANY.office}</small></div><div class="soc" data-soc></div></div>
+  </div>
+</div></div>
+<section class="sec"><div class="wrap gov"><div>${reqBlock}</div><div class="panel">${leadForm('Написать нам', 'Отправить')}</div></div></section>`,
+}));
+
+// 404
+pages.push(page({ path: '/404', title: 'Страница не найдена — Kaz Medical', desc: '', body: `<div class="wrap" style="padding:80px 0 120px"><h1 style="font-size:40px">Страница не найдена</h1><p class="lead" style="margin-top:14px">Возможно, адрес изменился. Перейдите в <a class="link" style="margin:0" href="/katalog">каталог</a> или на <a class="link" style="margin:0" href="/">главную</a>.</p></div>` }));
+
+// ---------- Данные для скриптов, стили, robots ----------
+const SEARCH = [
+  ...PRODUCTS.map((p) => ({ t: 'p', name: p.name, sub: p.sub, href: p.href, img: p.img.src, render: !!p.img.render })),
+  ...TREE.flatMap((g) => g.items.map((it) => ({ t: 'c', name: it.name, sub: g.name, href: it.href, count: it.count }))),
+  ...ORDER.map(([id, n]) => ({ t: 'c', name: n, sub: 'Изготовление под заказ', href: `/izgotovlenie-pod-zakaz#${id}` })),
+  ...DOCS.map((d) => ({ t: 'd', name: d.title, sub: d.note, href: '/dokumenty' })),
+  ...[['/goszakupki', 'Госзакупкам', 'Порядок работы с закупками'], ['/konstruktor', 'Конструктор кровати', 'Соберите комплектацию'], ['/kontakty', 'Контакты', COMPANY.phone], ['/proizvodstvo', 'Производство', 'Производство в Алматы']].map(([href, name, sub]) => ({ t: 's', name, sub, href })),
+];
+writeFileSync(`${OUT}/assets/data.js`, `window.KM=${JSON.stringify({
+  company: COMPANY,
+  products: PRODUCTS.map(({ id, kind, href, name, sub, img }) => ({ id, kind, href, name, sub, img: img.src, render: !!img.render })),
+  models: MODELS.map((m) => ({ id: m.id, name: m.name, kind: m.kind, href: `/${m.slug}`, sections: m.sections, included: m.included, options: m.options, img: imgOf(m).src, render: imgOf(m).render })),
+  options: OPTIONS,
+  tree: TREE,
+  search: SEARCH,
+})};`);
+writeFileSync(`${OUT}/assets/styles.css`, readFileSync('src/base.css', 'utf8') + readFileSync('src/site.css', 'utf8'));
+writeFileSync(`${OUT}/robots.txt`, 'User-agent: *\nDisallow: /\n');
+execFileSync(process.execPath, ['node_modules/esbuild/bin/esbuild', 'src/app.js', '--bundle', '--minify', '--outfile=site/assets/app.js'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['node_modules/esbuild/bin/esbuild', 'src/configurator.js', '--bundle', '--minify', '--format=esm', '--outfile=site/assets/cfg.js'], { stdio: 'inherit' });
+console.log('страниц:', pages.length);
