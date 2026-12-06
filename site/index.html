@@ -16,10 +16,13 @@
 
 <p class="demo">Демонстрационная версия сайта. Документы, проекты и часть разделов наполняются.</p>
 <div class="util"><div class="wrap">
-  <span>Алматы</span><span>Пн–Пт 9:00–19:00</span>
-  <div class="soc soc--sm" data-soc aria-label="Мы на связи"></div>
+  <a class="city" href="/kontakty"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12Z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Алматы, ул. Талант</a>
   <nav aria-label="Разделы"><a href="/o-kompanii">О компании</a><a href="/proizvodstvo">Производство</a><a href="/goszakupki">Госзакупкам</a><a href="/dokumenty">Документы</a><a href="/proekty">Проекты</a><a href="/dileram">Дилерам</a><a href="/kontakty">Контакты</a></nav>
-  <div class="lang" role="group" aria-label="Язык сайта"><button aria-pressed="false" data-lang="kk">Қаз</button><button aria-pressed="true">Рус</button><button aria-pressed="false" data-lang="en">Eng</button><button aria-pressed="false" data-lang="zh">中文</button></div>
+  <div class="soc soc--sm" data-soc aria-label="Мы на связи"></div>
+  <div class="lang-dd" data-lang-dd>
+    <button class="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Язык сайта: русский"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3Z"/></svg><span>Рус</span><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 3.5 3 3 3-3"/></svg></button>
+    <ul class="lang-menu" hidden><li><button data-lang="kk">Қазақша<small>скоро</small></button></li><li><button aria-current="true">Русский<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg></button></li><li><button data-lang="en">English<small>скоро</small></button></li><li><button data-lang="zh">中文<small>скоро</small></button></li></ul>
+  </div>
 </div></div>
 <header class="head">
   <div class="wrap row1">
@@ -29,7 +32,7 @@
       <form class="search" role="search" onsubmit="return false"><input type="search" placeholder="Модель, товар или документ" aria-label="Поиск по сайту" autocomplete="off"><button aria-label="Найти"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="m14 14 4.5 4.5"/></svg></button></form>
       <div class="suggest" hidden></div>
     </div>
-    <div class="contact"><strong><a href="tel:+77716876523">8 771 687 65 23</a></strong><a class="wa" href="#" data-wa>Написать в WhatsApp</a></div>
+    <div class="contact"><small>Пн–Пт 9:00–19:00</small><strong><a href="tel:+77716876523">8 771 687 65 23</a></strong><a class="wa" href="#" data-wa><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5l-.6-.4Z"/></svg>Написать в WhatsApp</a></div>
     <button class="burger" id="burger" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="2" y="4" width="16" height="2" rx="1"/><rect x="2" y="9" width="16" height="2" rx="1"/><rect x="2" y="14" width="16" height="2" rx="1"/></svg></button>
     <a class="cart" href="/zayavka" aria-label="Корзина"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3.5l2.6 13.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 2-1.6L23.5 8H6.6"/><circle cx="10.5" cy="22" r="1.6"/><circle cx="19.5" cy="22" r="1.6"/></svg><span class="badge" data-cart-count hidden>0</span><span class="lbl">Корзина</span></a>
   </div>
@@ -43,6 +46,18 @@
   </div>
 </header>
 <div class="drawer" id="drawer" hidden><div class="drawer-in" id="drawerIn"></div></div>
+<div class="wrap hero-wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <span class="made-tag">Отечественный производитель</span>
+      <h1>Медицинские кровати от производителя в Казахстане</h1>
+      <p class="sub">Производим кровати в Алматы и поставляем медицинское оборудование для государственных и частных клиник, реабилитационных центров и домашнего ухода.</p>
+      <div class="actions"><a class="btn btn-main" href="/konstruktor">Собрать комплектацию</a><a class="btn btn-line" href="/zayavka">Запросить КП</a></div>
+      <div class="stats"><div><b>5 моделей</b><span>от односекционной до электрической</span></div><div><b>С 2022 года</b><span>собственное производство в Алматы</span></div><div><b>Для закупок</b><span>КП и документы на модели</span></div></div>
+    </div>
+    <div class="hero-img"><img src="/assets/img/p/hero-1400.webp" srcset="/assets/img/p/hero-900.webp 900w, /assets/img/p/hero-1400.webp 1400w, /assets/img/p/hero-2000.webp 2000w" sizes="(max-width: 1000px) 100vw, 760px" alt="Медицинская кровать Kaz Medical Comfort Plus в полной комплектации" fetchpriority="high"></div>
+  </section>
+</div>
 <div class="wrap main">
   <aside class="side" aria-label="Каталог">
     <nav class="tree">
@@ -61,29 +76,19 @@
     </div>
   </aside>
   <main>
-    <section class="hero">
-      <div class="hero-text">
-        <span class="made-tag">Отечественный производитель</span>
-        <h1>Медицинские кровати от производителя в Казахстане</h1>
-        <p class="sub">Производим кровати в Алматы и поставляем медицинское оборудование для государственных и частных клиник, реабилитационных центров и домашнего ухода.</p>
-        <div class="actions"><a class="btn btn-main" href="/konstruktor">Собрать комплектацию</a><a class="btn btn-line" href="/zayavka">Запросить КП</a></div>
-        <div class="stats"><div><b>5 моделей</b><span>от односекционной до электрической</span></div><div><b>С 2022 года</b><span>собственное производство в Алматы</span></div><div><b>Для закупок</b><span>КП и документы на модели</span></div></div>
-      </div>
-      <div class="hero-img"><img src="/assets/img/p/128.webp" alt="Медицинская кровать Kaz Medical Comfort Plus"></div>
-    </section>
     <div class="bar"><h2>Линейка кроватей</h2><div class="right"><a class="link" style="margin:0" href="/krovati-meditsinskie#sravnenie">Сравнить модели</a></div></div>
     <div class="line"><a class="model" href="/krovat-meditsinskaya-kaz-medical-light">
-    <div class="pic"><img class="" src="/assets/img/p/004-s.webp" alt="Kaz Medical Light" loading="lazy"><span class="tier">Базовая</span></div>
+    <div class="pic"><img src="/assets/img/p/004-s.webp" srcset="/assets/img/p/004-xs.webp 480w, /assets/img/p/004-s.webp 800w, /assets/img/p/004-m.webp 1200w, /assets/img/p/004.webp 1600w, /assets/img/p/004-l.webp 2400w" sizes="(max-width: 760px) 46vw, (max-width: 1180px) 30vw, 270px" alt="Kaz Medical Light" loading="lazy" decoding="async"><span class="tier">Базовая</span></div>
     <div class="body"><h3>Kaz Medical Light</h3><p class="kind">Односекционная</p>
       <ul><li><span>Секции</span><span>1</span></li><li><span>Регулировка</span><span>—</span></li><li><span>Санитарное</span><span>нет</span></li></ul>
       <span class="go">Подробнее о модели</span></div>
   </a><a class="model" href="/krovat-meditsinskaya-kaz-medical-basic">
-    <div class="pic"><img class="" src="/assets/img/p/053-s.webp" alt="Kaz Medical Basic" loading="lazy"><span class="tier">Двухсекционная</span></div>
+    <div class="pic"><img src="/assets/img/p/053-s.webp" srcset="/assets/img/p/053-xs.webp 480w, /assets/img/p/053-s.webp 800w, /assets/img/p/053-m.webp 1200w, /assets/img/p/053.webp 1600w, /assets/img/p/053-l.webp 2400w" sizes="(max-width: 760px) 46vw, (max-width: 1180px) 30vw, 270px" alt="Kaz Medical Basic" loading="lazy" decoding="async"><span class="tier">Двухсекционная</span></div>
     <div class="body"><h3>Kaz Medical Basic</h3><p class="kind">Двухсекционная, механическая</p>
       <ul><li><span>Секции</span><span>2</span></li><li><span>Регулировка</span><span>ручная</span></li><li><span>Санитарное</span><span>нет</span></li></ul>
       <span class="go">Подробнее о модели</span></div>
   </a><a class="model" href="/krovat-meditsinskaya-kaz-medical-comfort-plus">
-    <div class="pic"><img class="" src="/assets/img/p/128-s.webp" alt="Kaz Medical Comfort Plus" loading="lazy"><span class="tier">Санитарное оснащение</span></div>
+    <div class="pic"><img src="/assets/img/p/128-s.webp" srcset="/assets/img/p/128-xs.webp 480w, /assets/img/p/128-s.webp 800w, /assets/img/p/128-m.webp 1200w, /assets/img/p/128.webp 1600w, /assets/img/p/128-l.webp 2400w" sizes="(max-width: 760px) 46vw, (max-width: 1180px) 30vw, 270px" alt="Kaz Medical Comfort Plus" loading="lazy" decoding="async"><span class="tier">Санитарное оснащение</span></div>
     <div class="body"><h3>Kaz Medical Comfort Plus</h3><p class="kind">Четырёхсекционная, механическая, с санитарным оснащением</p>
       <ul><li><span>Секции</span><span>4</span></li><li><span>Регулировка</span><span>ручная</span></li><li><span>Санитарное</span><span>есть</span></li></ul>
       <span class="go">Подробнее о модели</span></div>
@@ -100,7 +105,7 @@
   </a></div>
     <div class="bar"><h2>Аксессуары и оснащение</h2><div class="right"><a class="link" style="margin:0" href="/aksessuary">Все аксессуары</a></div></div>
     <div class="grid"><article class="card" data-kind="acc" data-sections="" data-drive="" data-sanitary="0" data-wheels="0">
-    <a class="ph" href="/kolesa-s-tormoznymi-fiksatorami"><img class="" src="/assets/img/p/037-s.webp" alt="Колёса с тормозными фиксаторами" loading="lazy"><span class="made-tag">Сделано в Казахстане</span></a>
+    <a class="ph" href="/kolesa-s-tormoznymi-fiksatorami"><img src="/assets/img/p/037-s.webp" srcset="/assets/img/p/037-xs.webp 480w, /assets/img/p/037-s.webp 800w, /assets/img/p/037-m.webp 1200w, /assets/img/p/037.webp 1600w, /assets/img/p/037-l.webp 2400w" sizes="(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 420px" alt="Колёса с тормозными фиксаторами" loading="lazy" decoding="async"><span class="made-tag">Сделано в Казахстане</span></a>
     <div class="body">
       <a class="title" href="/kolesa-s-tormoznymi-fiksatorami"><h3>Колёса с тормозными фиксаторами</h3></a>
       <ul class="specs"><li><span>Совместимость</span><span>Light, Basic, Comfort Plus, Active, Elite</span></li></ul>
@@ -110,7 +115,7 @@
       </div>
     </div>
   </article><article class="card" data-kind="acc" data-sections="" data-drive="" data-sanitary="0" data-wheels="0">
-    <a class="ph" href="/bokovye-zashchitnye-ograzhdeniya"><img class="" src="/assets/img/p/021-s.webp" alt="Боковые защитные ограждения" loading="lazy"><span class="made-tag">Сделано в Казахстане</span></a>
+    <a class="ph" href="/bokovye-zashchitnye-ograzhdeniya"><img src="/assets/img/p/021-s.webp" srcset="/assets/img/p/021-xs.webp 480w, /assets/img/p/021-s.webp 800w, /assets/img/p/021-m.webp 1200w, /assets/img/p/021.webp 1600w, /assets/img/p/021-l.webp 2400w" sizes="(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 420px" alt="Боковые защитные ограждения" loading="lazy" decoding="async"><span class="made-tag">Сделано в Казахстане</span></a>
     <div class="body">
       <a class="title" href="/bokovye-zashchitnye-ograzhdeniya"><h3>Боковые защитные ограждения</h3></a>
       <ul class="specs"><li><span>Совместимость</span><span>Basic, Comfort Plus, Active, Elite</span></li></ul>
@@ -120,7 +125,7 @@
       </div>
     </div>
   </article><article class="card" data-kind="acc" data-sections="" data-drive="" data-sanitary="0" data-wheels="0">
-    <a class="ph" href="/stolik-dlya-kormleniya"><img class="" src="/assets/img/p/029-s.webp" alt="Столик для кормления" loading="lazy"><span class="made-tag">Сделано в Казахстане</span></a>
+    <a class="ph" href="/stolik-dlya-kormleniya"><img src="/assets/img/p/029-s.webp" srcset="/assets/img/p/029-xs.webp 480w, /assets/img/p/029-s.webp 800w, /assets/img/p/029-m.webp 1200w, /assets/img/p/029.webp 1600w, /assets/img/p/029-l.webp 2400w" sizes="(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 420px" alt="Столик для кормления" loading="lazy" decoding="async"><span class="made-tag">Сделано в Казахстане</span></a>
     <div class="body">
       <a class="title" href="/stolik-dlya-kormleniya"><h3>Столик для кормления</h3></a>
       <ul class="specs"><li><span>Совместимость</span><span>Basic, Comfort Plus, Active, Elite</span></li></ul>
@@ -155,9 +160,9 @@
     <div class="sec-top"><div><h2>Собственное производство в Алматы</h2><p class="lead">Полный цикл: от металлического каркаса до сборки и комплектации. Поэтому модели можно адаптировать под требования заказчика.</p></div><a class="link" href="/proizvodstvo">О производстве</a></div>
     <ol class="steps"><li><b>Металлокаркас</b><span>Раскрой и подготовка профиля</span></li><li><b>Сварка</b><span>Сварка рамы и секций ложа</span></li><li><b>Покраска</b><span>Порошково-полимерное покрытие</span></li><li><b>Сборка</b><span>Механизмы, спинки, ложе</span></li><li><b>Комплектация</b><span>Матрас и выбранное оснащение</span></li><li><b>Сервис</b><span>Сопровождение после поставки</span></li></ol>
     <div class="details" style="margin-top:20px">
-      <figure><img src="/assets/img/p/107-s.webp" alt=""><figcaption>Усиленный металлический каркас</figcaption></figure>
-      <figure><img src="/assets/img/p/055-s.webp" alt=""><figcaption>Механическая регулировка</figcaption></figure>
-      <figure><img src="/assets/img/p/123-s.webp" alt=""><figcaption>Санитарное оснащение</figcaption></figure>
+      <figure><img src="/assets/img/p/107-s.webp" srcset="/assets/img/p/107-xs.webp 480w, /assets/img/p/107-s.webp 800w, /assets/img/p/107-m.webp 1200w, /assets/img/p/107.webp 1600w, /assets/img/p/107-l.webp 2400w" sizes="(max-width: 760px) 100vw, 640px" alt="" loading="lazy" decoding="async"><figcaption>Усиленный металлический каркас</figcaption></figure>
+      <figure><img src="/assets/img/p/055-s.webp" srcset="/assets/img/p/055-xs.webp 480w, /assets/img/p/055-s.webp 800w, /assets/img/p/055-m.webp 1200w, /assets/img/p/055.webp 1600w, /assets/img/p/055-l.webp 2400w" sizes="(max-width: 760px) 100vw, 640px" alt="" loading="lazy" decoding="async"><figcaption>Механическая регулировка</figcaption></figure>
+      <figure><img src="/assets/img/p/123-s.webp" srcset="/assets/img/p/123-xs.webp 480w, /assets/img/p/123-s.webp 800w, /assets/img/p/123-m.webp 1200w, /assets/img/p/123.webp 1600w, /assets/img/p/123-l.webp 2400w" sizes="(max-width: 760px) 100vw, 640px" alt="" loading="lazy" decoding="async"><figcaption>Санитарное оснащение</figcaption></figure>
     </div>
   </div>
 </section>
@@ -192,7 +197,7 @@
 <section class="sec sec--soft proj" id="proj">
   <div class="wrap">
     <div class="sec-top"><div><h2>Кровати Kaz Medical в клиниках</h2><p class="lead">Отделения, которые уже работают на нашем оборудовании.</p></div><a class="link" href="/proekty">Все проекты</a></div>
-    <figure style="margin:0"><img src="/assets/img/ward.jpg" alt="Приёмное отделение, оснащённое кроватями Kaz Medical"><figcaption><strong>Приёмное отделение</strong><span>Кровати Kaz Medical с туалетным устройством, столиками и стойками</span></figcaption></figure>
+    <figure style="margin:0"><img src="/assets/img/ward.webp" srcset="/assets/img/ward-m.webp 1000w, /assets/img/ward.webp 1600w, /assets/img/ward-l.webp 1999w" sizes="(max-width: 1360px) 100vw, 1300px" alt="Приёмное отделение, оснащённое кроватями Kaz Medical" loading="lazy" decoding="async"><figcaption><strong>Приёмное отделение</strong><span>Кровати Kaz Medical с туалетным устройством, столиками и стойками</span></figcaption></figure>
   </div>
 </section>
 

@@ -20,9 +20,9 @@ function toast(text) {
 const SOC = [
   { k: 'wa', label: 'WhatsApp', svg: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5l-.6-.4Z"/></svg>' },
   { k: 'tel', label: 'Позвонить', svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8Z"/></svg>' },
-  { k: 'gmaps', label: 'Google Карты', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Z" fill="#EA4335"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>' },
-  { k: '2gis', label: '2ГИС', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="14.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="#fff">2ГИС</text></svg>' },
-  { k: 'ig', label: 'Instagram', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.7" cy="7.3" r=".7" fill="#fff" stroke="none"/></svg>' },
+  { k: 'gmaps', label: 'Google Карты', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 4.3a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4Z"/></svg>' },
+  { k: '2gis', label: '2ГИС', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="14.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="currentColor">2ГИС</text></svg>' },
+  { k: 'ig', label: 'Instagram', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.7" cy="7.3" r=".7" fill="currentColor" stroke="none"/></svg>' },
 ];
 const socHTML = (labels) => SOC.map((s) => labels
   ? `<a href="#" data-soc-link="${s.k}" title="${s.label}"><span class="soc-i soc-${s.k}">${s.svg}</span>${s.label}</a>`
@@ -37,6 +37,15 @@ document.addEventListener('click', (e) => {
   toast(k === 'wa' ? 'WhatsApp подключим после согласования номера' : 'Ссылка появится в рабочей версии сайта');
 });
 $$('[data-lang]').forEach((b) => b.addEventListener('click', () => toast('Казахская, английская и китайская версии — на следующем этапе')));
+// Выпадающий список языков в шапке
+$$('[data-lang-dd]').forEach((dd) => {
+  const btn = $('.lang-btn', dd), menu = $('.lang-menu', dd);
+  const set = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', () => set(menu.hidden));
+  menu.addEventListener('click', (e) => { if (e.target.closest('button')) set(false); });
+  document.addEventListener('click', (e) => { if (!dd.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
+});
 
 // ---------- Меню каталога ----------
 const mega = $('#mega'), megaIn = $('#megaIn'), catBtn = $('#catBtn');
@@ -216,6 +225,7 @@ $$('[data-gallery]').forEach((g) => {
   g.addEventListener('click', (e) => {
     const b = e.target.closest('[data-src]');
     if (!b) return;
+    if (b.dataset.srcset) { main.sizes = '(max-width: 1000px) 100vw, 820px'; main.srcset = b.dataset.srcset; }
     main.src = b.dataset.src;
     $$('[data-src]', g).forEach((x) => x.setAttribute('aria-current', x === b));
   });

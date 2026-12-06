@@ -256,7 +256,8 @@ footer .bottom { padding-right: 170px; }
   .catalog { grid-template-columns: 230px minmax(0, 1fr); }
 }
 @media (max-width: 1000px) {
-  .util nav, .util > .wrap > span:nth-child(2) { display: none; }
+  .util nav { display: none; }
+  .util .soc { display: flex; margin-left: auto; padding-left: 0; border-left: 0; }
   .burger { display: grid; }
   .cfg { grid-template-columns: 1fr; }
   .cfg-stage { position: relative; top: auto; height: 480px; }
@@ -305,4 +306,29 @@ footer .bottom { padding-right: 170px; }
   .grid.list .card { flex-direction: column; }
   .grid.list .card .ph { width: auto; }
   .tabs-nav { top: 0; }
+}
+
+/* Первый экран на всю ширину: кровать видна целиком, левый край фото растворяется в фоне студии.
+   Цвета фона сняты с левого края кадра (photos.mjs → hero-*.webp), поэтому стыка не видно. */
+.hero-wrap { padding-top: 8px; }
+.hero { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); min-height: 540px; background: linear-gradient(180deg, #C8C9D9 0%, #CACCDB 22%, #CCCFDB 55%, #D1D3DF 70%, #D5D4DD 85%, #DCD9DD 100%); }
+.hero-text { padding: 52px 24px 44px 52px; }
+.hero h1 { font-size: 50px; }
+.hero .sub { max-width: 500px; color: #22384F; }
+.hero .stats span { color: #2B4058; }
+.hero-img img { object-position: 60% 70%; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px); mask-image: linear-gradient(90deg, transparent 0, #000 44px); }
+@media (max-width: 1180px) {
+  .hero h1 { font-size: 42px; }
+  .hero-text { padding: 44px 20px 40px 40px; }
+}
+@media (max-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 1fr); background: #DCD9DD; min-height: 0; }
+  .hero-img { height: auto; aspect-ratio: 4 / 3; }
+  .hero-img img { -webkit-mask-image: none; mask-image: none; object-position: 50% 40%; }
+  .hero-text { padding: 26px 28px 28px; }
+}
+@media (max-width: 760px) {
+  .hero h1 { font-size: 29px; }
+  .hero-text { padding: 20px 20px 22px; }
+  .hero-img { aspect-ratio: 6 / 5; }
 }

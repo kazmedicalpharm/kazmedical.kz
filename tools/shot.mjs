@@ -1,5 +1,5 @@
 // Скриншоты страниц сайта через headless Edge.
-//   node tools/shot.mjs <путь> <файл.png> [desktop|phone] [full] [js-перед-снимком]
+//   node tools/shot.mjs <путь> <файл.png> [desktop|tablet|phone|1280|1280x1.5] [full] [js-перед-снимком]
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { withPage } from '../../../../kp/pdf.mjs';
@@ -7,7 +7,8 @@ import { serve } from './serve.mjs';
 
 const [, , route = '/', out = 'shot.png', device = 'desktop', full = '', js = ''] = process.argv;
 const DEVICES = { phone: { width: 390, height: 844, scale: 2, mobile: true }, tablet: { width: 820, height: 1180, scale: 1, mobile: false }, desktop: { width: 1440, height: 900, scale: 1, mobile: false } };
-const dev = DEVICES[device] || DEVICES.desktop;
+const cw = device.match(/^(\d+)(?:x([\d.]+))?$/); // своя ширина: 1280 или 1280x1.5 (с масштабом экрана)
+const dev = cw ? { width: +cw[1], height: 900, scale: +(cw[2] || 1), mobile: false } : DEVICES[device] || DEVICES.desktop;
 const { server, url } = await serve(path.resolve('site'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {

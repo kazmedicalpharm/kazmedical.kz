@@ -9,6 +9,23 @@ const OUT = 'site';
 mkdirSync(`${OUT}/assets`, { recursive: true });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Фото нарезаны в нескольких размерах (photos.mjs). Браузер сам берёт размер под экран и его масштаб.
+const PW = [['xs', 480], ['s', 800], ['m', 1200], ['', 1600], ['l', 2400]];
+const pSrc = (id, suf = '') => `/assets/img/p/${id}${suf ? '-' + suf : ''}.webp`;
+const pSet = (id) => PW.map(([suf, w]) => `${pSrc(id, suf)} ${w}w`).join(', ');
+const SZ = {
+  card: '(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 420px',
+  model: '(max-width: 760px) 46vw, (max-width: 1180px) 30vw, 270px',
+  hero: '(max-width: 1000px) 100vw, 840px',
+  gallery: '(max-width: 1000px) 100vw, 820px',
+  fig: '(max-width: 760px) 100vw, 640px',
+  thumb: '140px',
+};
+const pic = (id, sizes, { alt = '', eager = false } = {}) =>
+  `<img src="${pSrc(id, 's')}" srcset="${pSet(id)}" sizes="${sizes}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
+const wardImg = (alt) => `<img src="/assets/img/ward.webp" srcset="/assets/img/ward-m.webp 1000w, /assets/img/ward.webp 1600w, /assets/img/ward-l.webp 1999w" sizes="(max-width: 1360px) 100vw, 1300px" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+const thumbs = (ids) => `<div class="thumbs">${ids.map((p, j) => `<button data-src="${pSrc(p, 's')}" data-srcset="${pSet(p)}" aria-current="${j === 0}">${pic(p, SZ.thumb)}</button>`).join('')}</div>`;
+
 // ---------- Данные ----------
 const COMPANY = {
   legal: 'ТОО «Kaz Medical Pharm Group»', bin: '220540005866', address: 'г. Алматы, ул. Розыбакиева, 37Б',
@@ -16,7 +33,7 @@ const COMPANY = {
   phone2: '8 707 199 79 77', phone3: '8 747 546 90 27', email: 'kazmedical@list.ru', hours: 'Пн–Пт 9:00–19:00',
 };
 const RENDERS = { light: 'light', basic: 'basic', comfort: 'comfort', active: 'active', elite: 'elite' };
-const imgOf = (m) => (m.photos && m.photos.length ? { src: `/assets/img/p/${m.photos[0]}-s.webp`, render: false } : { src: `/assets/img/r/${RENDERS[m.id]}.webp`, render: true });
+const imgOf = (m) => (m.photos && m.photos.length ? { src: pSrc(m.photos[0], 'xs'), pid: m.photos[0], render: false } : { src: `/assets/img/r/${RENDERS[m.id]}.webp`, render: true });
 const tierOf = { light: 'Базовая', basic: 'Двухсекционная', comfort: 'Санитарное оснащение', active: 'Электропривод', elite: 'Премиум' };
 
 const ACCESSORIES = [
@@ -80,9 +97,9 @@ const PRODUCTS = [
   ...MODELS.map((m) => ({ id: m.id, kind: 'bed', href: `/${m.slug}`, name: m.name, sub: m.kind, img: imgOf(m), made: true,
     specs: [['Секции', String(m.sections)], ['Регулировка', m.drive], ['Санитарное оснащение', m.included.includes('sanitary') ? 'есть' : 'нет']],
     f: { sections: m.sections, drive: m.included.includes('motor') ? 'electric' : m.sections === 1 ? 'none' : 'manual', sanitary: m.included.includes('sanitary'), wheels: m.included.includes('wheels') } })),
-  ...ACCESSORIES.map((a) => ({ id: a.id, kind: 'acc', href: `/${a.slug}`, name: a.name, sub: 'Аксессуар к кроватям Kaz Medical', img: { src: `/assets/img/p/${a.photos[0]}-s.webp` }, made: true,
+  ...ACCESSORIES.map((a) => ({ id: a.id, kind: 'acc', href: `/${a.slug}`, name: a.name, sub: 'Аксессуар к кроватям Kaz Medical', img: { src: pSrc(a.photos[0], 'xs'), pid: a.photos[0] }, made: true,
     specs: [['Совместимость', compat(a.opt).filter(([, v]) => v !== '—').map(([n]) => n.replace('Kaz Medical ', '')).join(', ')]], f: {} })),
-  ...CARE.map((c) => ({ id: c.id, kind: 'care', href: `/${c.slug}`, name: c.name, sub: 'Средства ухода', img: { src: `/assets/img/p/${c.photos[0]}-s.webp` }, made: false, specs: [['Назначение', 'уход за лежачими пациентами']], f: {} })),
+  ...CARE.map((c) => ({ id: c.id, kind: 'care', href: `/${c.slug}`, name: c.name, sub: 'Средства ухода', img: { src: pSrc(c.photos[0], 'xs'), pid: c.photos[0] }, made: false, specs: [['Назначение', 'уход за лежачими пациентами']], f: {} })),
 ];
 function compat(opt) {
   return MODELS.map((m) => [m.name, m.included.includes(opt) ? 'в комплекте' : m.options.includes(opt) ? 'дополнительно' : '—']);
@@ -93,15 +110,26 @@ const NAV = [['/o-kompanii', 'О компании'], ['/proizvodstvo', 'Прои
 const svgCart = '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3.5l2.6 13.2a2 2 0 0 0 2 1.6h9.6a2 2 0 0 0 2-1.6L23.5 8H6.6"/><circle cx="10.5" cy="22" r="1.6"/><circle cx="19.5" cy="22" r="1.6"/></svg>';
 const svgGrid = (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>`;
 const svgSearch = (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="m14 14 4.5 4.5"/></svg>`;
-const langs = '<div class="lang" role="group" aria-label="Язык сайта"><button aria-pressed="false" data-lang="kk">Қаз</button><button aria-pressed="true">Рус</button><button aria-pressed="false" data-lang="en">Eng</button><button aria-pressed="false" data-lang="zh">中文</button></div>';
+const svgPin = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12Z"/><circle cx="12" cy="9.5" r="2.4"/></svg>';
+const svgGlobe = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3Z"/></svg>';
+const svgChev = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 3.5 3 3 3-3"/></svg>';
+const svgCheck = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>';
+const svgWa = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5l-.6-.4Z"/></svg>';
+const LANGS = [['kk', 'Қазақша'], ['ru', 'Русский'], ['en', 'English'], ['zh', '中文']];
+const langs = `<div class="lang-dd" data-lang-dd>
+    <button class="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Язык сайта: русский">${svgGlobe}<span>Рус</span>${svgChev}</button>
+    <ul class="lang-menu" hidden>${LANGS.map(([k, n]) => k === 'ru'
+      ? `<li><button aria-current="true">${n}${svgCheck}</button></li>`
+      : `<li><button data-lang="${k}">${n}<small>скоро</small></button></li>`).join('')}</ul>
+  </div>`;
 
 function header(active) {
   return `
 <p class="demo">Демонстрационная версия сайта. Документы, проекты и часть разделов наполняются.</p>
 <div class="util"><div class="wrap">
-  <span>Алматы</span><span>${COMPANY.hours}</span>
-  <div class="soc soc--sm" data-soc aria-label="Мы на связи"></div>
+  <a class="city" href="/kontakty">${svgPin}Алматы, ул. Талант</a>
   <nav aria-label="Разделы">${NAV.map(([h, n]) => `<a href="${h}"${active === h ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+  <div class="soc soc--sm" data-soc aria-label="Мы на связи"></div>
   ${langs}
 </div></div>
 <header class="head">
@@ -112,7 +140,7 @@ function header(active) {
       <form class="search" role="search" onsubmit="return false"><input type="search" placeholder="Модель, товар или документ" aria-label="Поиск по сайту" autocomplete="off"><button aria-label="Найти">${svgSearch()}</button></form>
       <div class="suggest" hidden></div>
     </div>
-    <div class="contact"><strong><a href="tel:${COMPANY.phoneHref}">${COMPANY.phone}</a></strong><a class="wa" href="#" data-wa>Написать в WhatsApp</a></div>
+    <div class="contact"><small>${COMPANY.hours}</small><strong><a href="tel:${COMPANY.phoneHref}">${COMPANY.phone}</a></strong><a class="wa" href="#" data-wa>${svgWa}Написать в WhatsApp</a></div>
     <button class="burger" id="burger" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="2" y="4" width="16" height="2" rx="1"/><rect x="2" y="9" width="16" height="2" rx="1"/><rect x="2" y="14" width="16" height="2" rx="1"/></svg></button>
     <a class="cart" href="/zayavka" aria-label="Корзина">${svgCart}<span class="badge" data-cart-count hidden>0</span><span class="lbl">Корзина</span></a>
   </div>
@@ -211,7 +239,7 @@ function sidebar(activeHref) {
 
 function card(p) {
   return `<article class="card" data-kind="${p.kind}" data-sections="${p.f.sections || ''}" data-drive="${p.f.drive || ''}" data-sanitary="${p.f.sanitary ? 1 : 0}" data-wheels="${p.f.wheels ? 1 : 0}">
-    <a class="ph" href="${p.href}"><img class="${p.img.render ? 'render' : ''}" src="${p.img.src}" alt="${esc(p.name)}" loading="lazy">${p.made ? '<span class="made-tag">Сделано в Казахстане</span>' : ''}</a>
+    <a class="ph" href="${p.href}">${p.img.render ? `<img class="render" src="${p.img.src}" alt="${esc(p.name)}" loading="lazy">` : pic(p.img.pid, SZ.card, { alt: p.name })}${p.made ? '<span class="made-tag">Сделано в Казахстане</span>' : ''}</a>
     <div class="body">
       <a class="title" href="${p.href}"><h3>${esc(p.name)}</h3></a>
       <ul class="specs">${p.specs.map(([k, v]) => `<li><span>${k}</span><span>${esc(v)}</span></li>`).join('')}</ul>
@@ -226,7 +254,7 @@ function card(p) {
 function modelCard(m) {
   const im = imgOf(m);
   return `<a class="model" href="/${m.slug}">
-    <div class="pic"><img class="${im.render ? 'render' : ''}" src="${im.render ? im.src : `/assets/img/p/${m.photos[0]}-s.webp`}" alt="${esc(m.name)}" loading="lazy"><span class="tier">${tierOf[m.id]}</span></div>
+    <div class="pic">${im.render ? `<img class="render" src="${im.src}" alt="${esc(m.name)}" loading="lazy">` : pic(im.pid, SZ.model, { alt: m.name })}<span class="tier">${tierOf[m.id]}</span></div>
     <div class="body"><h3>${m.name}</h3><p class="kind">${m.kind}</p>
       <ul><li><span>Секции</span><span>${m.sections}</span></li><li><span>Регулировка</span><span>${m.included.includes('motor') ? 'электро' : m.sections === 1 ? '—' : 'ручная'}</span></li><li><span>Санитарное</span><span>${m.included.includes('sanitary') ? 'есть' : 'нет'}</span></li></ul>
       <span class="go">Подробнее о модели</span></div>
@@ -274,19 +302,21 @@ const pages = [];
 pages.push(page({
   path: '/', title: 'Kaz Medical — медицинские кровати от производителя в Казахстане', desc: 'Казахстанский производитель медицинских кроватей Kaz Medical: линейка от односекционной до кровати с электроприводом, конструктор комплектации, документы для госзакупок.',
   cfg: true,
-  body: `<div class="wrap main">
+  body: `<div class="wrap hero-wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <span class="made-tag">Отечественный производитель</span>
+      <h1>Медицинские кровати от производителя в Казахстане</h1>
+      <p class="sub">Производим кровати в Алматы и поставляем медицинское оборудование для государственных и частных клиник, реабилитационных центров и домашнего ухода.</p>
+      <div class="actions"><a class="btn btn-main" href="/konstruktor">Собрать комплектацию</a><a class="btn btn-line" href="/zayavka">Запросить КП</a></div>
+      <div class="stats"><div><b>5 моделей</b><span>от односекционной до электрической</span></div><div><b>С 2022 года</b><span>собственное производство в Алматы</span></div><div><b>Для закупок</b><span>КП и документы на модели</span></div></div>
+    </div>
+    <div class="hero-img"><img src="/assets/img/p/hero-1400.webp" srcset="/assets/img/p/hero-900.webp 900w, /assets/img/p/hero-1400.webp 1400w, /assets/img/p/hero-2000.webp 2000w" sizes="(max-width: 1000px) 100vw, 760px" alt="Медицинская кровать Kaz Medical Comfort Plus в полной комплектации" fetchpriority="high"></div>
+  </section>
+</div>
+<div class="wrap main">
   ${sidebar('')}
   <main>
-    <section class="hero">
-      <div class="hero-text">
-        <span class="made-tag">Отечественный производитель</span>
-        <h1>Медицинские кровати от производителя в Казахстане</h1>
-        <p class="sub">Производим кровати в Алматы и поставляем медицинское оборудование для государственных и частных клиник, реабилитационных центров и домашнего ухода.</p>
-        <div class="actions"><a class="btn btn-main" href="/konstruktor">Собрать комплектацию</a><a class="btn btn-line" href="/zayavka">Запросить КП</a></div>
-        <div class="stats"><div><b>5 моделей</b><span>от односекционной до электрической</span></div><div><b>С 2022 года</b><span>собственное производство в Алматы</span></div><div><b>Для закупок</b><span>КП и документы на модели</span></div></div>
-      </div>
-      <div class="hero-img"><img src="/assets/img/p/128.webp" alt="Медицинская кровать Kaz Medical Comfort Plus"></div>
-    </section>
     <div class="bar"><h2>Линейка кроватей</h2><div class="right"><a class="link" style="margin:0" href="/krovati-meditsinskie#sravnenie">Сравнить модели</a></div></div>
     <div class="line">${MODELS.map(modelCard).join('')}</div>
     <div class="bar"><h2>Аксессуары и оснащение</h2><div class="right"><a class="link" style="margin:0" href="/aksessuary">Все аксессуары</a></div></div>
@@ -304,9 +334,9 @@ pages.push(page({
     <div class="sec-top"><div><h2>Собственное производство в Алматы</h2><p class="lead">Полный цикл: от металлического каркаса до сборки и комплектации. Поэтому модели можно адаптировать под требования заказчика.</p></div><a class="link" href="/proizvodstvo">О производстве</a></div>
     <ol class="steps">${STAGES.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('')}</ol>
     <div class="details" style="margin-top:20px">
-      <figure><img src="/assets/img/p/107-s.webp" alt=""><figcaption>Усиленный металлический каркас</figcaption></figure>
-      <figure><img src="/assets/img/p/055-s.webp" alt=""><figcaption>Механическая регулировка</figcaption></figure>
-      <figure><img src="/assets/img/p/123-s.webp" alt=""><figcaption>Санитарное оснащение</figcaption></figure>
+      <figure>${pic('107', SZ.fig)}<figcaption>Усиленный металлический каркас</figcaption></figure>
+      <figure>${pic('055', SZ.fig)}<figcaption>Механическая регулировка</figcaption></figure>
+      <figure>${pic('123', SZ.fig)}<figcaption>Санитарное оснащение</figcaption></figure>
     </div>
   </div>
 </section>
@@ -335,7 +365,7 @@ pages.push(page({
 <section class="sec sec--soft proj" id="proj">
   <div class="wrap">
     <div class="sec-top"><div><h2>Кровати Kaz Medical в клиниках</h2><p class="lead">Отделения, которые уже работают на нашем оборудовании.</p></div><a class="link" href="/proekty">Все проекты</a></div>
-    <figure style="margin:0"><img src="/assets/img/ward.jpg" alt="Приёмное отделение, оснащённое кроватями Kaz Medical"><figcaption><strong>Приёмное отделение</strong><span>Кровати Kaz Medical с туалетным устройством, столиками и стойками</span></figcaption></figure>
+    <figure style="margin:0">${wardImg('Приёмное отделение, оснащённое кроватями Kaz Medical')}<figcaption><strong>Приёмное отделение</strong><span>Кровати Kaz Medical с туалетным устройством, столиками и стойками</span></figcaption></figure>
   </div>
 </section>`,
 }));
@@ -395,7 +425,7 @@ MODELS.forEach((m, i) => {
   const photos = m.photos.length ? m.photos : [];
   const others = MODELS.filter((x) => x.id !== m.id);
   const gallery = photos.length
-    ? `<div class="gallery" data-gallery><div class="g-main"><img src="/assets/img/p/${photos[0]}.webp" alt="${esc(m.title)}"></div><div class="thumbs">${photos.map((p, j) => `<button data-src="/assets/img/p/${p}.webp" aria-current="${j === 0}"><img src="/assets/img/p/${p}-s.webp" alt="" loading="lazy"></button>`).join('')}</div></div>`
+    ? `<div class="gallery" data-gallery><div class="g-main">${pic(photos[0], SZ.gallery, { alt: m.title, eager: true })}</div>${thumbs(photos)}</div>`
     : `<div class="gallery"><div class="g-main"><img class="render" src="/assets/img/r/${m.id}.webp" alt="${esc(m.title)}"><span class="vis">Визуализация модели. Фото появятся после съёмки</span></div></div>`;
   pages.push(page({
     path: `/${m.slug}`, title: `${m.title} — купить от производителя | Kaz Medical`, desc: `${m.lead} Габариты ${m.specs[0][1]}. Производство: Казахстан.`,
@@ -448,7 +478,7 @@ pages.push(listPage('/sredstva-ukhoda', 'Средства ухода — Kaz Med
     path: `/${a.slug}`, title: `${a.name} — Kaz Medical`, desc: a.lead,
     body: `<div class="wrap">${crumbs([['/katalog', 'Каталог'], [isAcc ? '/aksessuary' : '/sredstva-ukhoda', isAcc ? 'Аксессуары к кроватям' : 'Средства ухода'], [null, a.name]])}
   <div class="product">
-    <div class="gallery" data-gallery><div class="g-main"><img src="/assets/img/p/${a.photos[0]}.webp" alt="${esc(a.name)}"></div>${a.photos.length > 1 ? `<div class="thumbs">${a.photos.map((p, j) => `<button data-src="/assets/img/p/${p}.webp" aria-current="${j === 0}"><img src="/assets/img/p/${p}-s.webp" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
+    <div class="gallery" data-gallery><div class="g-main">${pic(a.photos[0], SZ.gallery, { alt: a.name, eager: true })}</div>${a.photos.length > 1 ? thumbs(a.photos) : ''}</div>
     <div class="info">
       <div class="badges">${isAcc ? '<span class="pbadge">Сделано в Казахстане</span>' : '<span class="pbadge">Поставка</span>'}</div>
       <h1>${a.name}</h1>
@@ -508,7 +538,7 @@ pages.push(page({
 <section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Что для нас важно</h2></div></div>
   <div class="feat"><div><b>Доступная цена</b><span>Собственное производство без наценки импортёра</span></div><div><b>Прочность</b><span>Усиленный каркас и порошково-полимерное покрытие</span></div><div><b>Качество</b><span>Контроль на каждом этапе — от каркаса до комплектации</span></div></div>
 </div></section>
-<section class="sec proj"><div class="wrap"><figure style="margin:0"><img src="/assets/img/ward.jpg" alt=""><figcaption><strong>Наши кровати в работе</strong><span>Приёмное отделение, оснащённое кроватями Kaz Medical</span></figcaption></figure></div></section>`,
+<section class="sec proj"><div class="wrap"><figure style="margin:0">${wardImg('')}<figcaption><strong>Наши кровати в работе</strong><span>Приёмное отделение, оснащённое кроватями Kaz Medical</span></figcaption></figure></div></section>`,
 }));
 
 // Производство
@@ -518,9 +548,9 @@ pages.push(page({
   <ol class="steps">${STAGES.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('')}</ol>
 </div>
 <section class="sec"><div class="wrap prod" style="background:none"><div class="details" style="grid-template-rows:260px 260px">
-  <figure><img src="/assets/img/p/107.webp" alt=""><figcaption>Рама и секции ложа</figcaption></figure>
-  <figure><img src="/assets/img/p/055.webp" alt=""><figcaption>Механическая регулировка</figcaption></figure>
-  <figure><img src="/assets/img/p/134.webp" alt=""><figcaption>Рукоятки регулировки секций</figcaption></figure>
+  <figure>${pic('107', SZ.fig)}<figcaption>Рама и секции ложа</figcaption></figure>
+  <figure>${pic('055', SZ.fig)}<figcaption>Механическая регулировка</figcaption></figure>
+  <figure>${pic('134', SZ.fig)}<figcaption>Рукоятки регулировки секций</figcaption></figure>
 </div><p class="muted" style="margin-top:12px;font-size:14px">Фото и видео цеха появятся после съёмки производства.</p></div></section>
 <section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Преимущества собственного производства</h2></div></div>
   <div class="feat">
@@ -568,7 +598,7 @@ pages.push(page({
 pages.push(page({
   path: '/proekty', title: 'Проекты — Kaz Medical', desc: 'Медицинские учреждения, оснащённые кроватями Kaz Medical.', active: '/proekty',
   body: `<div class="wrap">${crumbs([[null, 'Проекты']])}<div class="page-head"><h1>Проекты</h1><p class="lead">Медицинские учреждения, которые работают на кроватях Kaz Medical.</p></div></div>
-<section class="sec proj" style="padding-top:0"><div class="wrap"><figure style="margin:0"><img src="/assets/img/ward.jpg" alt="Приёмное отделение, оснащённое кроватями Kaz Medical"><figcaption><strong>Приёмное отделение</strong><span>Кровати с туалетным устройством, столиками для кормления, стойками для подтягивания и инфузионными стойками</span></figcaption></figure>
+<section class="sec proj" style="padding-top:0"><div class="wrap"><figure style="margin:0">${wardImg('Приёмное отделение, оснащённое кроватями Kaz Medical')}<figcaption><strong>Приёмное отделение</strong><span>Кровати с туалетным устройством, столиками для кормления, стойками для подтягивания и инфузионными стойками</span></figcaption></figure>
 <p class="muted" style="margin-top:14px">Новые проекты добавляются после согласования с учреждениями.</p></div></section>`,
 }));
 

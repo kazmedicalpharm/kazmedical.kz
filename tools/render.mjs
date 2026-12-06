@@ -13,9 +13,10 @@ mkdirSync('site/assets/img/r', { recursive: true });
 const { server, url } = await serve(path.resolve('site'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
-  for (const [model, opts] of Object.entries(PRESETS)) {
+  const only = process.argv.slice(2); // можно перечислить модели: node tools/render.mjs elite
+  for (const [model, opts] of Object.entries(PRESETS).filter(([k]) => !only.length || only.includes(k))) {
     await withPage(async (page, cdp, sessionId) => {
-      await page('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
+      await page('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 2, mobile: false });
       await page('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
       const loaded = cdp.once('Page.loadEventFired', sessionId);
       await page('Page.navigate', { url: `${url}/_render.html` });
@@ -29,7 +30,7 @@ try {
       })` });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'render error');
       const png = Buffer.from(r.result.value.split(',')[1], 'base64');
-      await sharp(png).trim({ threshold: 2 }).extend({ top: 40, bottom: 40, left: 60, right: 60, background: { r: 0, g: 0, b: 0, alpha: 0 } }).resize({ width: 900 }).webp({ quality: 86, alphaQuality: 90 }).toFile(`site/assets/img/r/${model}.webp`);
+      await sharp(png).trim({ threshold: 2 }).extend({ top: 80, bottom: 80, left: 120, right: 120, background: { r: 0, g: 0, b: 0, alpha: 0 } }).resize({ width: 1400 }).webp({ quality: 88, alphaQuality: 92, smartSubsample: true }).toFile(`site/assets/img/r/${model}.webp`);
       console.log('render', model);
     }, { timeout: 60000 });
   }
