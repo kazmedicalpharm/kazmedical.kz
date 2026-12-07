@@ -1,0 +1,7 @@
+{
+  "name": "kazmedical-site-v2",
+  "private": true,
+  "scripts": {
+    "build": "echo Готовая сборка уже лежит в site/"
+  }
+}

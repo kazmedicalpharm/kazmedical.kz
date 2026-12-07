@@ -1,0 +1,11 @@
+// Только для тестовой ветки site-v2: Cloudflare выкладывает готовую папку site/ как отдельную версию.
+// Основной демо-сайт (ветка main) эта ветка не меняет.
+{
+  "name": "kazmedical-kz",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
