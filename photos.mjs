@@ -33,12 +33,13 @@ console.log(`\nфото: ${ids.length}, нарезано заново: ${done}`)
 
 // Первый экран главной — картинка комплекта кровати, её готовит tools/supply-photos.mjs
 
-// Фото палаты: оригинал 1999×1499 извлечён из презентации клиента (слайд 15) → src/img/ward-original.jpg
-const ward = 'src/img/ward-original.jpg', wout = 'site/assets/img';
-if (force || !existsSync(`${wout}/ward-l.webp`)) {
-  for (const [suf, w] of [['-m', 1000], ['', 1600], ['-l', 1999]]) {
-    await sharp(ward).resize({ width: w }).sharpen({ sigma: w < 1999 ? 0.45 : 0.3 }).webp({ quality: 82, smartSubsample: true, effort: 5 }).toFile(`${wout}/ward${suf}.webp`);
+// Фото палаты: улучшенный пользователем кадр приёмного отделения (09.12.2026), 1448×1086 → src/img/ward.png.
+// Прежний оригинал из презентации (1999 px) остался в истории git: src/img/ward-original.jpg
+const ward = 'src/img/ward.png', wout = 'site/assets/img';
+if (force || !existsSync(`${wout}/ward-m.webp`)) {
+  for (const [suf, w] of [['-m', 1000], ['', 1448]]) {
+    await sharp(ward).resize({ width: w }).sharpen({ sigma: w < 1448 ? 0.45 : 0.25 }).webp({ quality: 86, smartSubsample: true, effort: 5 }).toFile(`${wout}/ward${suf}.webp`);
   }
   await sharp(ward).resize({ width: 1000 }).sharpen({ sigma: 0.45 }).jpeg({ quality: 84, mozjpeg: true }).toFile(`${wout}/ward.jpg`);
-  console.log('фото палаты: 1000, 1600, 1999');
+  console.log('фото палаты: 1000, 1448');
 }

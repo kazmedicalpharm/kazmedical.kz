@@ -24,7 +24,7 @@ const SZ = {
 };
 const pic = (id, sizes, { alt = '', eager = false } = {}) =>
   `<img src="${pSrc(id, 's')}" srcset="${pSet(id)}" sizes="${sizes}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
-const wardImg = (alt) => `<img src="/assets/img/ward.webp" srcset="/assets/img/ward-m.webp 1000w, /assets/img/ward.webp 1600w, /assets/img/ward-l.webp 1999w" sizes="(max-width: 1360px) 100vw, 1300px" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+const wardImg = (alt) => `<img src="/assets/img/ward.webp" srcset="/assets/img/ward-m.webp 1000w, /assets/img/ward.webp 1448w" sizes="(max-width: 1360px) 100vw, 1300px" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const thumbs = (ids) => `<div class="thumbs">${ids.map((p, j) => `<button data-src="${pSrc(p, 's')}" data-srcset="${pSet(p)}" aria-current="${j === 0}">${pic(p, SZ.thumb)}</button>`).join('')}</div>`;
 
 // ---------- Данные ----------
