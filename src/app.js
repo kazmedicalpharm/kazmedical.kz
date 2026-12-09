@@ -24,10 +24,10 @@ const SOC = [
   { k: '2gis', label: '2ГИС', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="14.4" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="currentColor">2ГИС</text></svg>' },
   { k: 'ig', label: 'Instagram', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.7" cy="7.3" r=".7" fill="currentColor" stroke="none"/></svg>' },
 ];
-const socHTML = (labels) => SOC.map((s) => labels
+const socHTML = (labels, only) => SOC.filter((s) => !only || only.includes(s.k)).map((s) => labels
   ? `<a href="#" data-soc-link="${s.k}" title="${s.label}"><span class="soc-i soc-${s.k}">${s.svg}</span>${s.label}</a>`
   : `<a class="soc-i soc-${s.k}" href="#" data-soc-link="${s.k}" title="${s.label}" aria-label="${s.label}">${s.svg}</a>`).join('');
-$$('[data-soc]').forEach((el) => { el.innerHTML = socHTML(el.hasAttribute('data-labels')); });
+$$('[data-soc]').forEach((el) => { el.innerHTML = socHTML(el.hasAttribute('data-labels'), el.dataset.only && el.dataset.only.split(',')); });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-soc-link], [data-wa]');
   if (!a) return;

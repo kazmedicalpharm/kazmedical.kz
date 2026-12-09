@@ -16,6 +16,8 @@ try {
     await page('Runtime.enable');
     const metrics = (h) => page('Emulation.setDeviceMetricsOverride', { width: dev.width, height: h, deviceScaleFactor: dev.scale, mobile: dev.mobile });
     await metrics(dev.height);
+    await page('Network.enable', {});
+    await page('Network.setCacheDisabled', { cacheDisabled: true });
     const loaded = cdp.once('Page.loadEventFired', sessionId);
     await page('Page.navigate', { url: url + (route.startsWith('/') ? route : '/' + route) });
     await loaded;

@@ -2,32 +2,50 @@
 // Единица сцены — 100 мм: кровать 20 × 9, высота ложа 4 или 5.
 import {
   Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, BoxGeometry, CylinderGeometry, PlaneGeometry,
-  MeshStandardMaterial, ShadowMaterial, DirectionalLight, HemisphereLight, PMREMGenerator, Vector3,
-  ACESFilmicToneMapping, SRGBColorSpace, PCFSoftShadowMap, MathUtils, CanvasTexture,
+  MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, ShadowMaterial, DirectionalLight, HemisphereLight, PMREMGenerator, Vector3, Vector2,
+  NeutralToneMapping, SRGBColorSpace, PCFSoftShadowMap, MathUtils, CanvasTexture, RepeatWrapping, Shape, Path, ExtrudeGeometry,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MODELS, OPTIONS } from './models.js';
 
-const mat = (color, roughness = 0.5, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness });
+const mat = (color, roughness = 0.5, metalness = 0, extra = {}) => new MeshPhysicalMaterial({ color, roughness, metalness, ...extra });
+// Ткань матраса: мелкое плетение — карта нормалей рисуется на холсте один раз
+function fabricNormal() {
+  const n = 256, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d'), img = g.createImageData(n, n);
+  const h = (x, y) => { x = (x + n) % n; y = (y + n) % n; return Math.sin(x * Math.PI / 4) * Math.sin(y * Math.PI / 4) * 0.5 + ((x * 7 + y * 13) % 5) * 0.04; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = h(x + 1, y) - h(x - 1, y), dy = h(x, y + 1) - h(x, y - 1);
+    const v = new Vector3(-dx * 2, -dy * 2, 1).normalize(), i = (y * n + x) * 4;
+    img.data[i] = (v.x * 0.5 + 0.5) * 255; img.data[i + 1] = (v.y * 0.5 + 0.5) * 255; img.data[i + 2] = (v.z * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new CanvasTexture(c);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.repeat.set(10, 10);
+  return t;
+}
 const M = {
-  frame: mat('#E2D6BD', 0.5, 0.15),
-  plastic: mat('#F2F3F0', 0.38),
-  teal: mat('#159CBB', 0.42),
-  slot: mat('#D9DDDB', 0.5),
-  mattress: mat('#0FA6CC', 0.8),
-  seam: mat('#0A86A8', 0.85),
-  alu: mat('#C9D0D5', 0.28, 0.85),
-  chrome: mat('#E3E8EB', 0.18, 1),
-  dark: mat('#3D4650', 0.6),
-  tyre: mat('#59626B', 0.7),
-  red: mat('#D2483A', 0.45),
-  table: mat('#F4F4F1', 0.35),
+  frame: mat('#DED0B2', 0.36, 0.05, { clearcoat: 0.35, clearcoatRoughness: 0.32 }),
+  plastic: mat('#F4F4F0', 0.3, 0, { clearcoat: 0.55, clearcoatRoughness: 0.22 }),
+  teal: mat('#1396B6', 0.26, 0, { clearcoat: 0.7, clearcoatRoughness: 0.18 }),
+  slot: mat('#D6DAD8', 0.45),
+  mattress: mat('#0994BA', 0.86, 0, { sheen: 0.35, sheenColor: '#7FDDF5', sheenRoughness: 0.6, normalMap: fabricNormal(), normalScale: new Vector2(0.35, 0.35) }),
+  seam: mat('#07799A', 0.7),
+  alu: mat('#D3D9DD', 0.2, 0.92),
+  chrome: mat('#EEF2F4', 0.07, 1),
+  dark: mat('#353D46', 0.5, 0.1, { clearcoat: 0.3 }),
+  tyre: mat('#48505A', 0.78),
+  red: mat('#D2483A', 0.35, 0, { clearcoat: 0.5 }),
+  table: mat('#F2F2EE', 0.28, 0, { clearcoat: 0.45, clearcoatRoughness: 0.25 }),
 };
 
 function shadowed(mesh) { mesh.castShadow = true; mesh.receiveShadow = true; return mesh; }
 function box(w, h, d, material, r = 0) {
+  if (r === 0 && Math.min(w, h, d) >= 0.12) r = Math.min(w, h, d) * 0.18;
   const g = r > 0 ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new BoxGeometry(w, h, d);
   return shadowed(new Mesh(g, material));
 }
@@ -104,6 +122,7 @@ function section(len, dir, withMattress, hole = false) {
   if (withMattress) {
     const m = new Group();
     m.add(at(box(len - 0.08, 0.95, 8.7, M.mattress, 0.28), cx, 0.62, 0));
+    m.add(at(new Mesh(new BoxGeometry(len - 0.05, 0.05, 8.74), M.seam), cx, 0.62, 0));
     if (hole) m.add(at(box(2.0, 0.06, 2.0, M.seam, 0.4), cx, 1.1, 0));
     m.userData.unit = true;
     g.add(m);
@@ -112,13 +131,29 @@ function section(len, dir, withMattress, hole = false) {
   return g;
 }
 
-// Спинка кровати из белого пластика с бирюзовой вставкой
+// Спинка кровати: литой пластиковый щит со скруглёнными углами и прорезью-ручкой сверху,
+// бирюзовая вставка с обеих сторон. Контур строится в плоскости (z, y) и выдавливается по толщине x.
+function roundRect(sh, x, y, w, h, rt, rb = rt) {
+  sh.moveTo(x + rb, y);
+  sh.lineTo(x + w - rb, y); sh.quadraticCurveTo(x + w, y, x + w, y + rb);
+  sh.lineTo(x + w, y + h - rt); sh.quadraticCurveTo(x + w, y + h, x + w - rt, y + h);
+  sh.lineTo(x + rt, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - rt);
+  sh.lineTo(x, y + rb); sh.quadraticCurveTo(x, y, x + rb, y);
+  return sh;
+}
+function slab(w, h, depth, rt, rb, material, holes = [], bevel = 0.12) {
+  const sh = roundRect(new Shape(), -w / 2, 0, w, h, rt, rb);
+  for (const [hx, hy, hw, hh] of holes) sh.holes.push(roundRect(new Path(), hx - hw / 2, hy, hw, hh, hh / 2));
+  const g = new ExtrudeGeometry(sh, { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 14 });
+  g.translate(0, 0, -(depth - bevel * 2) / 2);
+  g.rotateY(Math.PI / 2);
+  return shadowed(new Mesh(g, material));
+}
 function headboard(x, deck, height, face) {
   const g = new Group();
-  g.add(at(box(0.55, height, 9.5, M.plastic, 0.24), 0, deck + height / 2 - 1.5, 0));
-  g.add(at(box(0.08, height * 0.36, 7.0, M.teal, 0.04), 0.3 * face, deck + height * 0.28 - 1.5, 0));
-  g.add(at(box(0.08, height * 0.36, 7.0, M.teal, 0.04), -0.3 * face, deck + height * 0.28 - 1.5, 0));
-  for (const z of [-2.6, 2.6]) g.add(at(box(0.6, 0.55, 2.3, M.slot, 0.2), 0, deck + height - 2.15, z));
+  const y0 = deck - 1.5;
+  g.add(at(slab(9.3, height, 0.5, 1.1, 0.35, M.plastic, [[0, height - 1.45, 5.2, 0.62]]), 0, y0, 0));
+  for (const side of [1, -1]) g.add(at(slab(7.4, height * 0.34, 0.08, 0.25, 0.25, M.teal, [], 0.03), 0.27 * side * face, y0 + height * 0.14, 0));
   g.position.x = x;
   return g;
 }
@@ -285,23 +320,44 @@ export function createConfigurator(container, { model = 'basic', onChange } = {}
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.add(new HemisphereLight('#ffffff', '#b9c6cc', 0.55));
-  const sun = new DirectionalLight('#ffffff', 1.6);
-  sun.position.set(-12, 30, 18);
+  scene.environmentIntensity = 0.6;
+  scene.add(new HemisphereLight('#ffffff', '#aebcc4', 0.3));
+  const sun = new DirectionalLight('#fffaf2', 2.3);
+  sun.position.set(-14, 32, 20);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
-  sun.shadow.radius = 6;
+  sun.shadow.radius = 5;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
   scene.add(sun);
-  const ground = new Mesh(new PlaneGeometry(120, 120), new ShadowMaterial({ opacity: 0.16 }));
+  const fill = new DirectionalLight('#eaf4ff', 0.55);
+  fill.position.set(26, 12, -8);
+  scene.add(fill);
+  const rim = new DirectionalLight('#ffffff', 0.7);
+  rim.position.set(-20, 14, -26);
+  scene.add(rim);
+  // Мягкое затенение под кроватью — как в студии, где кровать стоит на полу
+  {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(20,32,44,0.5)'); gr.addColorStop(0.55, 'rgba(20,32,44,0.22)'); gr.addColorStop(1, 'rgba(20,32,44,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const ao = new Mesh(new PlaneGeometry(28, 15), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+    ao.rotation.x = -Math.PI / 2;
+    ao.position.y = 0.02;
+    scene.add(ao);
+  }
+  const ground = new Mesh(new PlaneGeometry(120, 120), new ShadowMaterial({ opacity: 0.2 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);

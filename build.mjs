@@ -111,6 +111,10 @@ const svgGlobe = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" st
 const svgChev = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 3.5 3 3 3-3"/></svg>';
 const svgCheck = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>';
 const svgWa = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5l-.6-.4Z"/></svg>';
+const svgFlag = '<svg width="22" height="15" viewBox="0 0 22 15" aria-hidden="true"><rect width="22" height="15" rx="2.5" fill="#00AFCA"/><circle cx="11.5" cy="6.6" r="2.7" fill="#FEC50C"/><path d="M7.6 11.2c1.2.7 2.5 1 3.9 1s2.7-.3 3.9-1" stroke="#FEC50C" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M3 2v11" stroke="#FEC50C" stroke-width="1.2" stroke-dasharray="1.2 1"/></svg>';
+const svgClock = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const svgPhone = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8Z"/></svg>';
+const svgMail = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
 const LANGS = [['kk', 'Қазақша'], ['ru', 'Русский'], ['en', 'English'], ['zh', '中文']];
 const langs = `<div class="lang-dd" data-lang-dd>
     <button class="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Язык сайта: русский">${svgGlobe}<span>Рус</span>${svgChev}</button>
@@ -123,8 +127,8 @@ function header(active) {
   return `
 <div class="util"><div class="wrap">
   <a class="city" href="/kontakty">${svgPin}Алматы, ул. Талант</a>
+  <span class="hours">${svgClock}${COMPANY.hours}</span>
   <nav aria-label="Разделы">${NAV.map(([h, n]) => `<a href="${h}"${active === h ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
-  <div class="soc soc--sm" data-soc aria-label="Мы на связи"></div>
   ${langs}
 </div></div>
 <header class="head">
@@ -135,7 +139,7 @@ function header(active) {
       <form class="search" role="search" onsubmit="return false"><input type="search" placeholder="Модель, товар или документ" aria-label="Поиск по сайту" autocomplete="off"><button aria-label="Найти">${svgSearch()}</button></form>
       <div class="suggest" hidden></div>
     </div>
-    <div class="contact"><small>${COMPANY.hours}</small><strong><a href="tel:${COMPANY.phoneHref}">${COMPANY.phone}</a></strong><a class="wa" href="#" data-wa>${svgWa}Написать в WhatsApp</a></div>
+    <div class="contact"><strong><a href="tel:${COMPANY.phoneHref}">${COMPANY.phone}</a></strong><div class="soc soc--head" data-soc data-only="wa,ig,2gis,gmaps" aria-label="Мы на связи"></div></div>
     <button class="burger" id="burger" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="2" y="4" width="16" height="2" rx="1"/><rect x="2" y="9" width="16" height="2" rx="1"/><rect x="2" y="14" width="16" height="2" rx="1"/></svg></button>
     <a class="cart" href="/zayavka" aria-label="Корзина">${svgCart}<span class="badge" data-cart-count hidden>0</span><span class="lbl">Корзина</span></a>
   </div>
@@ -151,26 +155,52 @@ function header(active) {
 <div class="drawer" id="drawer" hidden><div class="drawer-in" id="drawerIn"></div></div>`;
 }
 
-function footer() {
-  return `
-<footer id="foot">
+// Подвал: полоса «связаться» (кроме страниц с формой), 4 колонки, реквизиты под спойлером
+function footer(band = true) {
+  const sections = ['bed', 'mebel', 'acc', 'kolyaski', 'khodunki', 'peremeshchenie', 'ukhod', 'kislorod'];
+  return `${band ? `
+<section class="cta-band">
   <div class="wrap">
-    <div class="cols">
-      <div class="phones">
-        <div class="logo-foot"><img class="mark" src="/assets/img/logo-mark.png" alt=""><b>Kaz Medical</b></div>
-        <strong>${COMPANY.phone}</strong><strong>${COMPANY.phone2}</strong>
-        <p>Звонки и WhatsApp<br>${COMPANY.hours}</p>
-        <p>${COMPANY.email}</p>
-        <div class="soc soc--labels" data-soc data-labels></div>
-      </div>
-      <div><h3>Каталог</h3><ul>${['bed', 'mebel', 'acc', 'kolyaski', 'khodunki', 'ukhod', 'kislorod'].map((id) => `<li><a href="/${secOf(id).slug}">${secOf(id).name}</a></li>`).join('')}<li><a href="/katalog">Весь каталог</a></li></ul></div>
-      <div><h3>Компания</h3><ul><li><a href="/o-kompanii">О компании</a></li><li><a href="/proizvodstvo">Производство</a></li><li><a href="/proekty">Проекты</a></li><li><a href="/kontakty">Контакты</a></li></ul></div>
-      <div><h3>Заказчикам</h3><ul><li><a href="/goszakupki">Госзакупкам</a></li><li><a href="/dokumenty">Документы</a></li><li><a href="/dileram">Дилерам</a></li><li><a href="/konstruktor">Конструктор кровати</a></li><li><a href="/zayavka">Заявка на КП</a></li></ul></div>
+    <h2>Подберём оснащение под вашу задачу</h2>
+    <p>Палата, отделение или уход на дому — расскажите, что нужно, и менеджер подготовит предложение. Быстрее всего — в WhatsApp.</p>
+    <div class="cta-actions">
+      <a class="cta-wa" href="#" data-wa>${svgWa}Написать в WhatsApp</a>
+      <a class="cta-line" href="tel:${COMPANY.phoneHref}">${svgPhone}${COMPANY.phone}</a>
+      <a class="cta-line" href="mailto:${COMPANY.email}">${svgMail}${COMPANY.email}</a>
     </div>
-    <div class="bottom">
-      <span>© 2026 ${COMPANY.legal}, БИН ${COMPANY.bin}. ${COMPANY.address}</span>
-      <span>Политика конфиденциальности</span>
+  </div>
+</section>` : ''}
+<footer id="foot">
+  <div class="wrap fgrid">
+    <div class="f-brand">
+      <a class="logo-foot" href="/" aria-label="Kaz Medical, на главную"><img class="mark" src="/assets/img/logo-mark.png" alt=""><b>Kaz Medical</b></a>
+      <p>Медицинские кровати и мебель собственного производства в Алматы. Всё для реабилитации и ухода — для клиник, реабилитационных центров и дома.</p>
+      <p class="f-made">${svgFlag}Сделано в Казахстане</p>
+      <div class="soc soc--foot" data-soc data-only="wa,ig,2gis,gmaps" aria-label="Мы на связи"></div>
     </div>
+    <nav class="f-col" aria-label="Каталог">
+      <h3>Каталог</h3>
+      <ul>${sections.map((id) => `<li><a href="/${secOf(id).slug}">${secOf(id).name}</a></li>`).join('')}<li><a href="/katalog"><b>Весь каталог</b></a></li></ul>
+    </nav>
+    <nav class="f-col" aria-label="Компания">
+      <h3>Компания</h3>
+      <ul><li><a href="/konstruktor">Конструктор кровати</a></li><li><a href="/goszakupki">Госзакупкам</a></li><li><a href="/dileram">Дилерам</a></li><li><a href="/o-kompanii">О компании</a></li><li><a href="/proizvodstvo">Производство</a></li><li><a href="/dokumenty">Документы</a></li><li><a href="/proekty">Проекты</a></li><li><a href="/kontakty">Контакты</a></li></ul>
+    </nav>
+    <div class="f-col">
+      <h3>Связаться</h3>
+      <ul class="f-contacts">
+        <li><a href="#" data-wa>${svgWa}WhatsApp</a></li>
+        ${[[COMPANY.phone, COMPANY.phoneHref], [COMPANY.phone2, '+77071997977'], [COMPANY.phone3, '+77475469027']].map(([n, h]) => `<li><a href="tel:${h}">${svgPhone}${n}</a></li>`).join('')}
+        <li><a href="mailto:${COMPANY.email}">${svgMail}${COMPANY.email}</a></li>
+        <li class="f-note">${svgClock}${COMPANY.hours}</li>
+        <li class="f-note">${svgPin}${COMPANY.office}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap f-legal">
+    <details class="f-req"><summary>Реквизиты компании</summary><dl><dt>Наименование</dt><dd>${COMPANY.legal}</dd><dt>БИН</dt><dd>${COMPANY.bin}</dd><dt>Юридический адрес</dt><dd>${COMPANY.address}</dd></dl></details>
+    <p>© 2026 Kaz Medical. Все права защищены. Правообладатель — ${COMPANY.legal}.</p>
+    <p class="f-dev">Разработано компанией <b>DELAMAIN WEB AGENCY</b></p>
   </div>
 </footer>
 <button class="helper-btn" id="helperBtn" aria-expanded="false" aria-controls="helper"><span class="av"><img src="/assets/img/logo-mark.png" alt=""></span>Помощник</button>
@@ -183,7 +213,7 @@ function footer() {
 <div class="toast" id="toast" role="status"></div>`;
 }
 
-function page({ path, title, desc, active, body, hero = '', cfg = false }) {
+function page({ path, title, desc, active, body, hero = '', cfg = false, band = true }) {
   const html = `<!doctype html>
 <html lang="ru">
 <head>
@@ -194,14 +224,14 @@ function page({ path, title, desc, active, body, hero = '', cfg = false }) {
 <meta name="description" content="${esc(desc)}">
 <link rel="icon" href="/assets/img/logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
 <link rel="stylesheet" href="/assets/styles.css">
 <script>window.__errors=[];addEventListener('error',function(e){__errors.push(e.message)});</script>
 </head>
 <body>
 ${hero ? `<div class="top">${header(active)}${hero}</div>` : header(active)}
 ${body}
-${footer()}
+${footer(band)}
 <script src="/assets/data.js"></script>
 <script src="/assets/app.js"></script>
 ${cfg ? '<script type="module" src="/assets/cfg.js"></script>' : ''}
@@ -303,7 +333,6 @@ const STAGES = [['Металлокаркас', 'Раскрой и подгото
 // Первый экран главной: шапка и баннер на одном фоне. Картинка на белом растворяется в фоне (mix-blend-mode).
 // Под текстом — разделы каталога от крупного к мелкому: «от кровати до мелочей».
 const RANGE = ['bed', 'mebel', 'acc', 'kolyaski', 'peremeshchenie', 'khodunki', 'ukhod', 'kislorod', 'pribory'];
-const svgFlag = '<svg width="22" height="15" viewBox="0 0 22 15" aria-hidden="true"><rect width="22" height="15" rx="2.5" fill="#00AFCA"/><circle cx="11.5" cy="6.6" r="2.7" fill="#FEC50C"/><path d="M7.6 11.2c1.2.7 2.5 1 3.9 1s2.7-.3 3.9-1" stroke="#FEC50C" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M3 2v11" stroke="#FEC50C" stroke-width="1.2" stroke-dasharray="1.2 1"/></svg>';
 function heroBlock() {
   return `<section class="hero">
   <div class="wrap hero-in">
@@ -566,7 +595,7 @@ pages.push(page({
 
 // Корзина-заявка
 pages.push(page({
-  path: '/zayavka', title: 'Корзина — запрос коммерческого предложения | Kaz Medical', desc: 'Соберите товары и комплектации и отправьте запрос коммерческого предложения.',
+  band: false, path: '/zayavka', title: 'Корзина — запрос коммерческого предложения | Kaz Medical', desc: 'Соберите товары и комплектации и отправьте запрос коммерческого предложения.',
   body: `<div class="wrap">${crumbs([[null, 'Корзина']])}<div class="page-head"><h1>Корзина</h1><p class="lead">Соберите модели и оснащение, укажите количество и отправьте запрос. Менеджер подготовит коммерческое предложение и документы.</p></div>
 <div class="cart-page">
   <div><div class="cart-list" data-cart-list></div><p class="empty" data-cart-empty hidden>Корзина пока пуста. <a class="link" href="/katalog" style="margin:0">Перейти в каталог</a> или <a class="link" href="/konstruktor" style="margin:0">собрать кровать в конструкторе</a>.</p></div>
@@ -673,7 +702,7 @@ pages.push(page({
 
 // Контакты
 pages.push(page({
-  path: '/kontakty', title: 'Контакты — Kaz Medical', desc: `Kaz Medical: ${COMPANY.phone}, ${COMPANY.email}. Алматы.`, active: '/kontakty',
+  band: false, path: '/kontakty', title: 'Контакты — Kaz Medical', desc: `Kaz Medical: ${COMPANY.phone}, ${COMPANY.email}. Алматы.`, active: '/kontakty',
   body: `<div class="wrap">${crumbs([[null, 'Контакты']])}<div class="page-head"><h1>Контакты</h1></div>
 <div class="contacts">
   <div class="c-list">
@@ -693,7 +722,7 @@ pages.push(page({
 }));
 
 // 404
-pages.push(page({ path: '/404', title: 'Страница не найдена — Kaz Medical', desc: '', body: `<div class="wrap" style="padding:80px 0 120px"><h1 style="font-size:40px">Страница не найдена</h1><p class="lead" style="margin-top:14px">Возможно, адрес изменился. Перейдите в <a class="link" style="margin:0" href="/katalog">каталог</a> или на <a class="link" style="margin:0" href="/">главную</a>.</p></div>` }));
+pages.push(page({ band: false, path: '/404', title: 'Страница не найдена — Kaz Medical', desc: '', body: `<div class="wrap" style="padding:80px 0 120px"><h1 style="font-size:40px">Страница не найдена</h1><p class="lead" style="margin-top:14px">Возможно, адрес изменился. Перейдите в <a class="link" style="margin:0" href="/katalog">каталог</a> или на <a class="link" style="margin:0" href="/">главную</a>.</p></div>` }));
 
 // ---------- Данные для скриптов, стили, robots ----------
 const SEARCH = [

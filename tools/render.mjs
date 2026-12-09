@@ -18,6 +18,8 @@ try {
     await withPage(async (page, cdp, sessionId) => {
       await page('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 2, mobile: false });
       await page('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
+      await page('Network.enable', {});
+      await page('Network.setCacheDisabled', { cacheDisabled: true });
       const loaded = cdp.once('Page.loadEventFired', sessionId);
       await page('Page.navigate', { url: `${url}/_render.html` });
       await loaded;
@@ -26,13 +28,13 @@ try {
         const c = window.KMConfigurator.createConfigurator(document.getElementById('c'), { model: ${JSON.stringify(model)} });
         c.controls.object.position.set(34, 20, 31);
         ${JSON.stringify(opts)}.forEach((k) => c.set(k, true));
-        setTimeout(() => res(c.snapshot()), 3200);
+        setTimeout(() => res(c.snapshot()), 5000);
       })` });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'render error');
       const png = Buffer.from(r.result.value.split(',')[1], 'base64');
       await sharp(png).trim({ threshold: 2 }).extend({ top: 80, bottom: 80, left: 120, right: 120, background: { r: 0, g: 0, b: 0, alpha: 0 } }).resize({ width: 1400 }).webp({ quality: 88, alphaQuality: 92, smartSubsample: true }).toFile(`site/assets/img/r/${model}.webp`);
       console.log('render', model);
-    }, { timeout: 60000 });
+    }, { timeout: 180000 });
   }
 } finally {
   server.close();
