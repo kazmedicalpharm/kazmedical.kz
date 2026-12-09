@@ -508,3 +508,9 @@ footer .f-col a b { color: #fff; font-weight: 650; }
   footer .f-brand, footer .f-col:last-child { grid-column: 1 / -1; }
   footer .f-col a { font-size: 14.5px; }
 }
+
+/* Конструктор: переключатель «В палате / Без фона» */
+.cfg-view { position: absolute; right: 16px; top: 16px; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .92); box-shadow: 0 4px 14px rgba(10, 37, 64, .12); }
+.cfg-view button { border: 0; background: none; padding: 7px 13px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 650; color: var(--ink); cursor: pointer; }
+.cfg-view button[aria-pressed="true"] { background: #0A2540; color: #fff; }
+@media (max-width: 760px) { .cfg-view { top: 56px; right: 12px; } .cfg-view button { padding: 6px 11px; font-size: 12.5px; } }

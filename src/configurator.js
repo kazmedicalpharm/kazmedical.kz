@@ -313,7 +313,141 @@ function buildBed(model, angle) {
   return { bed, parts };
 }
 
-export function createConfigurator(container, { model = 'basic', onChange } = {}) {
+// ---------- Палата вокруг кровати ----------
+// Пол, стены с окном, медицинская консоль в изголовье и мебель Kaz Medical: прикроватная тумба и ширма.
+// Стены, которые оказываются между камерой и кроватью, прячутся — как разрез архитектурного макета.
+// Единица сцены — 10 см: кровать 2 м = 20 единиц.
+const ROOM = { x0: -11.4, x1: 24, z0: -14, z1: 14, h: 22, t: 0.6 };
+function canvasTex(w, h, draw, repeat = 1) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  if (repeat !== 1) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(repeat, repeat); }
+  return t;
+}
+function buildRoom() {
+  const { x0, x1, z0, z1, h, t } = ROOM;
+  const std = (color, roughness, extra = {}) => new MeshStandardMaterial({ color, roughness, ...extra });
+  // Наливной пол с мелкой крошкой, как в больницах
+  const floorMap = canvasTex(256, 256, (g, w, hh) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh);
+    for (let i = 0; i < 2600; i++) {
+      const v = 150 + Math.floor(Math.random() * 90);
+      g.fillStyle = `rgba(${v},${v + 4},${v + 6},${0.25 + Math.random() * 0.4})`;
+      g.fillRect(Math.random() * w, Math.random() * hh, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+  }, 7);
+  const R = {
+    floor: std('#CFD6D6', 0.38, { map: floorMap }),
+    edge: std('#C2CACD', 0.6),
+    wall: std('#F2F2ED', 0.92, { envMapIntensity: 1.7 }),
+    accent: std('#E0EEF0', 0.88, { envMapIntensity: 1.7 }),
+    skirt: std('#93A7AE', 0.45),
+    white: std('#F7F7F4', 0.32),
+    fabric: std('#CDE5EA', 0.92),
+    blind: std('#EEEBE4', 0.95),
+    lamp: std('#ffffff', 0.4, { emissive: '#FFF6E6', emissiveIntensity: 1.1 }),
+    o2: std('#2FA36B', 0.4),
+    glass: new MeshBasicMaterial({ toneMapped: false, map: canvasTex(64, 256, (g, w, hh) => {
+      const gr = g.createLinearGradient(0, 0, 0, hh);
+      gr.addColorStop(0, '#E3F1FA'); gr.addColorStop(0.55, '#F6FAFC'); gr.addColorStop(1, '#EAF0EC');
+      g.fillStyle = gr; g.fillRect(0, 0, w, hh);
+    }) }),
+  };
+  const group = new Group();
+  const piece = (x, y, z, sx, sy, sz, m, cast = false) => {
+    const o = at(new Mesh(new BoxGeometry(sx, sy, sz), m), x, y, z);
+    o.receiveShadow = true; o.castShadow = cast;
+    return o;
+  };
+  // Пол-плита: тень от неё падает на «студийный» пол под макетом
+  const floor = at(box(x1 - x0 + 2 * t, 0.6, z1 - z0 + 2 * t, R.floor, 0.1), (x0 + x1) / 2, -0.3, (z0 + z1) / 2);
+  group.add(floor);
+
+  const walls = [];
+  const wall = (p, n, build) => { const g = new Group(); build(g); group.add(g); walls.push({ g, p: new Vector3(...p), n: new Vector3(...n) }); };
+  const W = x1 - x0 + 2 * t, cx = (x0 + x1) / 2, D = z1 - z0, cz = (z0 + z1) / 2;
+  const win = { a: -3, b: 8.5, y0: 7, y1: 19 };
+  // Дальняя стена с окном
+  wall([0, 0, z0], [0, 0, 1], (g) => {
+    const z = z0 - t / 2;
+    g.add(piece(cx, win.y0 / 2, z, W, win.y0, t, R.wall));
+    g.add(piece(cx, (win.y1 + h) / 2, z, W, h - win.y1, t, R.wall));
+    g.add(piece((x0 - t + win.a) / 2, (win.y0 + win.y1) / 2, z, win.a - x0 + t, win.y1 - win.y0, t, R.wall));
+    g.add(piece((win.b + x1 + t) / 2, (win.y0 + win.y1) / 2, z, x1 + t - win.b, win.y1 - win.y0, t, R.wall));
+    g.add(piece(cx, 0.45, z0 + 0.06, x1 - x0, 0.9, 0.12, R.skirt));
+    // окно: рама, импост, стекло-«свет», подоконник, рулонная штора
+    const ww = win.b - win.a, wh = win.y1 - win.y0, wc = (win.a + win.b) / 2, yc = (win.y0 + win.y1) / 2;
+    const glass = at(new Mesh(new PlaneGeometry(ww, wh), R.glass), wc, yc, z - 0.05);
+    g.add(glass);
+    for (const [x, y, sx, sy] of [[wc, win.y0 + 0.22, ww, 0.44], [wc, win.y1 - 0.22, ww, 0.44], [win.a + 0.22, yc, 0.44, wh], [win.b - 0.22, yc, 0.44, wh], [wc, yc, 0.3, wh], [wc, win.y1 - 3.4, ww, 0.3]])
+      g.add(piece(x, y, z + 0.1, sx, sy, 0.5, R.white));
+    g.add(at(box(ww + 1.2, 0.3, 1.5, R.white, 0.08), wc, win.y0 - 0.1, z0 + 0.45));
+    g.add(piece(wc, win.y1 - 1.9, z0 + 0.2, ww - 0.6, 3.2, 0.08, R.blind));
+    g.add(piece(wc, win.y1 - 3.55, z0 + 0.22, ww - 0.5, 0.2, 0.2, R.skirt));
+  });
+  // Ближняя стена
+  wall([0, 0, z1], [0, 0, -1], (g) => {
+    g.add(piece(cx, h / 2, z1 + t / 2, W, h, t, R.wall));
+    g.add(piece(cx, 0.45, z1 - 0.06, x1 - x0, 0.9, 0.12, R.skirt));
+  });
+  // Стена в изголовье: спокойный бирюзовый тон и медицинская консоль с газовыми розетками и светильником
+  wall([x0, 0, 0], [1, 0, 0], (g) => {
+    g.add(piece(x0 - t / 2, h / 2, cz, t, h, D, R.accent));
+    g.add(piece(x0 + 0.06, 0.45, cz, 0.12, 0.9, D, R.skirt));
+    g.add(at(box(0.4, 1.7, 12.5, R.white, 0.12), x0 + 0.2, 18.85, 0));
+    g.add(piece(x0 + 0.42, 18.25, 0, 0.04, 0.16, 12.5, M.teal));
+    for (const [z, m] of [[-4.9, R.o2], [-3.8, R.skirt], [3.8, R.skirt], [4.9, R.o2]]) {
+      const o = new Mesh(new CylinderGeometry(0.28, 0.28, 0.14, 24), m);
+      o.rotation.z = Math.PI / 2;
+      g.add(at(o, x0 + 0.45, 19.15, z));
+    }
+    g.add(at(box(0.3, 0.26, 9, R.lamp, 0.08), x0 + 0.2, 20.5, 0));
+  });
+  // Стена в ногах
+  wall([x1, 0, 0], [-1, 0, 0], (g) => {
+    g.add(piece(x1 + t / 2, h / 2, cz, t, h, D, R.wall));
+    g.add(piece(x1 - 0.06, 0.45, cz, 0.12, 0.9, D, R.skirt));
+  });
+
+  // Прикроватная тумба: ящик с бирюзовым фасадом и дверца, фасадом к пациенту
+  {
+    const g = new Group();
+    g.add(at(box(4.0, 0.5, 4.0, R.skirt, 0.06), 0, 0.25, 0));
+    g.add(at(box(4.4, 6.9, 4.4, R.white, 0.14), 0, 3.95, 0));
+    g.add(at(box(4.8, 0.35, 4.7, M.table, 0.12), 0, 7.57, 0));
+    g.add(at(box(4.0, 1.7, 0.14, M.teal, 0.05), 0, 6.45, 2.22));
+    g.add(at(box(1.5, 0.16, 0.08, M.dark, 0.03), 0, 6.9, 2.3));
+    g.add(at(box(4.0, 4.5, 0.1, M.plastic, 0.04), 0, 3.0, 2.22));
+    g.add(at(box(0.14, 1.4, 0.14, M.alu, 0.05), 1.45, 3.7, 2.32));
+    g.position.set(-8.4, 0, -8.2);
+    group.add(g);
+  }
+  // Трёхстворчатая ширма гармошкой у дальней стены
+  {
+    const pts = [[9.6, -10.6], [14.2, -12.6], [18.8, -10.6], [23.2, -12.4]];
+    for (let i = 0; i < 3; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const L = Math.hypot(bx - ax, bz - az), g = new Group();
+      for (const x of [-L / 2, L / 2]) {
+        g.add(tube([x, 0.7, 0], [x, 16.6, 0], 0.13, M.chrome));
+        const w = new Mesh(new CylinderGeometry(0.32, 0.32, 0.22, 16), M.tyre);
+        w.rotation.x = Math.PI / 2;
+        g.add(at(w, x, 0.34, 0));
+      }
+      for (const y of [2.0, 16.4]) g.add(tube([-L / 2, y, 0], [L / 2, y, 0], 0.1, M.chrome));
+      g.add(at(box(L - 0.35, 14.1, 0.06, R.fabric, 0), 0, 9.2, 0));
+      g.position.set((ax + bx) / 2, 0, (az + bz) / 2);
+      g.rotation.y = -Math.atan2(bz - az, bx - ax);
+      group.add(g);
+    }
+  }
+  return { group, walls };
+}
+
+export function createConfigurator(container, { model = 'basic', onChange, room = false } = {}) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(28, 1, 1, 300);
   camera.position.set(35, 23, 32);
@@ -362,7 +496,22 @@ export function createConfigurator(container, { model = 'basic', onChange } = {}
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
+  // Палата: включается на странице конструктора, в рендерах для карточек — чистый фон
+  let controls = null;
+  const roomSet = buildRoom();
+  scene.add(roomSet.group);
+  const toCam = new Vector3();
+  function setRoom(on) {
+    roomSet.group.visible = !!on;
+    ground.position.y = on ? -0.62 : 0;
+    const e = on ? 27 : 20;
+    Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e });
+    sun.shadow.camera.updateProjectionMatrix();
+    // В палате камера отходит дальше и смотрит чуть в глубину комнаты, чтобы были видны окно и консоль
+    if (controls) { controls.target.set(on ? 1 : 0, on ? 7.5 : 7, on ? -1.5 : 0); resize(); }
+  }
+
+  controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 7, 0);
   controls.enableDamping = true;
   controls.enablePan = false;
@@ -414,13 +563,13 @@ export function createConfigurator(container, { model = 'basic', onChange } = {}
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const dir = camera.position.clone().sub(controls.target).normalize();
-    const dist = 50 * Math.max(1, 1.3 / camera.aspect);
+    const dist = roomSet.group.visible ? 56 * Math.max(1, 1.05 / camera.aspect) : 50 * Math.max(1, 1.3 / camera.aspect);
     camera.position.copy(controls.target).addScaledVector(dir, dist);
     controls.minDistance = dist * 0.7;
     controls.maxDistance = dist * 1.4;
   }
   new ResizeObserver(resize).observe(container);
-  resize();
+  setRoom(room);
 
   function tick() {
     const p = state.current && state.current.parts;
@@ -455,6 +604,7 @@ export function createConfigurator(container, { model = 'basic', onChange } = {}
       }
     }
     controls.update();
+    if (roomSet.group.visible) for (const w of roomSet.walls) w.g.visible = toCam.copy(camera.position).sub(w.p).dot(w.n) > 0;
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
@@ -462,7 +612,7 @@ export function createConfigurator(container, { model = 'basic', onChange } = {}
   setModel(model);
   tick();
   return {
-    setModel, set, setBack,
+    setModel, set, setBack, setRoom,
     get state() { return snapshotState(); },
     snapshot: () => renderer.domElement.toDataURL('image/png'),
     controls,
@@ -511,7 +661,14 @@ export function initConfigurators() {
     };
 
     if (tabs) tabs.innerHTML = ids.map((id) => { const m = MODELS.find((x) => x.id === id); return `<button type="button" role="tab" data-m="${id}">${m.name.replace('Kaz Medical ', '')}</button>`; }).join('');
-    const cfg = createConfigurator(stage, { model: root.dataset.model || ids[0], onChange: render });
+    const cfg = createConfigurator(stage, { model: root.dataset.model || ids[0], onChange: render, room: true });
+    const view = root.querySelector('.cfg-view');
+    view && view.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-room]');
+      if (!b) return;
+      cfg.setRoom(b.dataset.room === '1');
+      view.querySelectorAll('[data-room]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    });
     root._cfg = cfg;
     tabs && tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) cfg.setModel(b.dataset.m); });
     opts.addEventListener('change', (e) => { const i = e.target.closest('[data-opt]'); if (i) cfg.set(i.dataset.opt, i.checked); });

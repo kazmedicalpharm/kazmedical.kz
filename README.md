@@ -15,7 +15,7 @@ node photos.mjs         # фото из архива клиента в 5 раз�
 node tools/supply-photos.mjs  # фото поставляемых товаров (src/img/x) и картинка первого экрана
 node build.mjs          # страницы в site/
 node tools/render.mjs   # рендеры моделей для карточек (после изменений конструктора; ~1 мин на модель)
-node tools/cfg-shot.mjs shots/cfg.png comfort all   # снимок 3D-сцены: модель, опции, ракурс front|side|top
+node tools/cfg-shot.mjs shots/cfg.png comfort all   # снимок 3D-сцены: модель, опции, ракурс front|side|top|back, фон room|studio
 node tools/serve.mjs    # локальный просмотр на http://127.0.0.1:8080
 node tools/shot.mjs / shot.png 1280x1.5   # скриншот: ширина и масштаб экрана
 ```
