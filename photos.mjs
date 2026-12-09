@@ -33,7 +33,7 @@ console.log(`\nфото: ${ids.length}, нарезано заново: ${done}`)
 
 // Первый экран главной — картинка комплекта кровати, её готовит tools/supply-photos.mjs
 
-// Фото палаты: улучшенный пользователем кадр приёмного отделения (09.12.2026), 1448×1086 → src/img/ward.png.
+// Фото палаты: улучшенный пользователем кадр приёмного отделения (09.12.2026, вторая версия — читаемое «KAZ Medical» на матрасах), 1448×1086 → src/img/ward.png.
 // Прежний оригинал из презентации (1999 px) остался в истории git: src/img/ward-original.jpg
 const ward = 'src/img/ward.png', wout = 'site/assets/img';
 if (force || !existsSync(`${wout}/ward-m.webp`)) {
