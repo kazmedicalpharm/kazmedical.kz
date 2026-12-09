@@ -31,20 +31,7 @@ for (const id of ids) {
 }
 console.log(`\nфото: ${ids.length}, нарезано заново: ${done}`);
 
-// Кадр для первого экрана: 125 (Comfort Plus в полной комплектации), обрезан по кровати со стойками.
-// Доли от ширины и высоты оригинала; соотношение ≈ 6:5, чтобы кровать помещалась целиком на любом экране.
-const HERO = { id: '125', x: [0.06, 0.86], y: [0, 1], widths: [900, 1400, 2000] };
-if (force || !HERO.widths.every((w) => existsSync(`${out}/hero-${w}.webp`))) {
-  const buf = execFileSync('unzip', ['-p', zip, `${HERO.id}001.JPG`], { maxBuffer: 64 * 1024 * 1024 });
-  const img = sharp(buf).rotate();
-  const { width, height } = await img.metadata();
-  const crop = { left: Math.round(width * HERO.x[0]), top: Math.round(height * HERO.y[0]), width: Math.round(width * (HERO.x[1] - HERO.x[0])), height: Math.round(height * (HERO.y[1] - HERO.y[0])) };
-  for (const w of HERO.widths) {
-    await img.clone().extract(crop).resize({ width: w, kernel: 'lanczos3' }).sharpen({ sigma: 0.45 })
-      .webp({ quality: 82, smartSubsample: true, effort: 5 }).toFile(`${out}/hero-${w}.webp`);
-  }
-  console.log('первый экран:', HERO.widths.join(', '));
-}
+// Первый экран главной — картинка комплекта кровати, её готовит tools/supply-photos.mjs
 
 // Фото палаты: оригинал 1999×1499 извлечён из презентации клиента (слайд 15) → src/img/ward-original.jpg
 const ward = 'src/img/ward-original.jpg', wout = 'site/assets/img';

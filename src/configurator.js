@@ -3,7 +3,7 @@
 import {
   Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, BoxGeometry, CylinderGeometry, PlaneGeometry,
   MeshStandardMaterial, ShadowMaterial, DirectionalLight, HemisphereLight, PMREMGenerator, Vector3,
-  ACESFilmicToneMapping, SRGBColorSpace, PCFSoftShadowMap, MathUtils,
+  ACESFilmicToneMapping, SRGBColorSpace, PCFSoftShadowMap, MathUtils, CanvasTexture,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -41,6 +41,53 @@ function tube(a, b, r, material) {
   return m;
 }
 const at = (obj, x, y, z) => { obj.position.set(x, y, z); return obj; };
+
+// Логотип на матрасе — белая печать, как на настоящих матрасах Kaz Medical.
+// Текстура рисуется один раз из logo-mark.png и названия; пока картинка грузится, печать прозрачная.
+let logoTex = null;
+function logoTexture() {
+  if (logoTex) return logoTex;
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 768;
+  logoTex = new CanvasTexture(c);
+  logoTex.colorSpace = SRGBColorSpace;
+  logoTex.anisotropy = 8;
+  const img = new Image();
+  img.onload = async () => {
+    try { await document.fonts.load('700 120px Onest'); } catch { /* системный шрифт */ }
+    const g = c.getContext('2d');
+    // знак логотипа белым силуэтом
+    const mh = 400, mw = Math.round(mh * img.width / img.height);
+    const t = document.createElement('canvas');
+    t.width = mw; t.height = mh;
+    const tg = t.getContext('2d');
+    tg.drawImage(img, 0, 0, mw, mh);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = '#fff';
+    tg.fillRect(0, 0, mw, mh);
+    g.globalAlpha = 0.93;
+    g.drawImage(t, (c.width - mw) / 2, 40);
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.font = '700 150px Onest, Arial, sans-serif';
+    g.fillText('Kaz Medical', c.width / 2, 610);
+    g.font = '500 64px Onest, Arial, sans-serif';
+    g.globalAlpha = 0.8;
+    g.fillText('медицинский матрас', c.width / 2, 712);
+    logoTex.needsUpdate = true;
+  };
+  img.src = '/assets/img/logo-mark.png';
+  return logoTex;
+}
+// Печать лежит на верхней грани матраса; «верх» логотипа смотрит к изголовью — читается со стороны ног
+function logoDecal(w) {
+  const m = new Mesh(new PlaneGeometry(w, w * 0.75), new MeshStandardMaterial({
+    map: logoTexture(), transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+  }));
+  m.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  m.renderOrder = 2;
+  return m;
+}
 
 // Секция ложа: рамка, ламели и сегмент матраса. Начало координат — на шарнире, секция идёт по +x (dir = 1) или −x (dir = −1)
 function section(len, dir, withMattress, hole = false) {
@@ -128,6 +175,7 @@ function buildBed(model, angle) {
     const s = section(19.6, 1, true);
     s.position.set(xs, deck, 0);
     bed.add(s);
+    s.userData.mattress.add(at(logoDecal(3.4), 3.4, 1.105, 0));
     add('mattress', s.userData.mattress);
   } else if (model.sections === 2) {
     const hinge = xs + 7.2;
@@ -136,6 +184,7 @@ function buildBed(model, angle) {
     const rest = section(12.4, 1, true);
     rest.position.set(hinge, deck, 0);
     bed.add(back, rest);
+    back.userData.mattress.add(at(logoDecal(3.4), -3.9, 1.105, 0));
     add('mattress', back.userData.mattress);
     add('mattress', rest.userData.mattress);
     parts.back = back;
@@ -151,6 +200,7 @@ function buildBed(model, angle) {
     legs.position.set(3.6, 0, 0);
     thigh.add(legs);
     bed.add(back, seat, thigh);
+    back.userData.mattress.add(at(logoDecal(3.4), -3.6, 1.105, 0));
     for (const s of [back, seat, thigh, legs]) add('mattress', s.userData.mattress);
     parts.back = back;
     parts.thigh = thigh;

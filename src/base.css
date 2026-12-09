@@ -4,12 +4,14 @@
   :root {
     --ink: #12263A;
     --ink-2: #1C3550;
-    --cyan: #12B5E5;
-    --cyan-deep: #0B7EA6;
+    --cyan: #00B4F0;      /* голубой логотипа */
+    --cyan-deep: #0779B0; /* тот же оттенок темнее — ссылки и текст на белом */
+    --brand: linear-gradient(135deg, #14AEEC 0%, #0786C8 100%); /* кнопки действий */
+    --brand-dark: linear-gradient(135deg, #0B3557 0%, #0A5F92 60%, #0A7DB8 100%); /* тёмные блоки */
     --studio: #E3E8EB;
     --paper: #FFFFFF;
-    --soft: #F3F6F8;
-    --line: #DCE2E6;
+    --soft: #EEF6FA;
+    --line: #D7E3E9;
     --muted: #5D6B78;
     --radius: 14px;
     --font: 'Onest', system-ui, sans-serif;
@@ -25,8 +27,6 @@
   .wrap { max-width: 1360px; margin: 0 auto; padding: 0 32px; }
   :focus-visible { outline: 2px solid var(--cyan-deep); outline-offset: 2px; }
 
-  /* Пометка макета */
-  .demo { background: #FFF6DB; color: #6B5310; font-size: 13px; text-align: center; padding: 7px 16px; }
 
   /* Верхняя строка */
   .util { position: relative; z-index: 30; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
@@ -109,12 +109,8 @@
   .equip button { margin-top: 14px; width: 100%; height: 44px; border: 0; border-radius: 10px; background: var(--cyan); color: var(--ink); font-weight: 600; }
 
   /* Первый экран */
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); border-radius: 20px; background: var(--studio); overflow: hidden; min-height: 440px; }
-  .hero-text { padding: 46px 36px 40px 44px; display: flex; flex-direction: column; }
   .made-tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--paper); font-size: 13px; font-weight: 500; }
   .made-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
-  .hero h1 { margin-top: 20px; font-size: 44px; line-height: 1.06; font-weight: 700; letter-spacing: -.02em; }
-  .hero .sub { margin-top: 16px; max-width: 440px; font-size: 16.5px; color: var(--ink-2); }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px; border-radius: 10px; font-weight: 600; border: 0; }
   .btn-main { background: var(--ink); color: #fff; }
@@ -122,8 +118,6 @@
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: auto; padding-top: 34px; }
   .facts p { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
   .facts strong { display: block; font-size: 15px; color: var(--ink); }
-  .hero-img { position: relative; }
-  .hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: 30% 60%; }
 
   /* Товары */
   .bar { display: flex; align-items: center; gap: 16px; margin: 40px 0 18px; }
@@ -217,7 +211,6 @@
     .main { grid-template-columns: 230px minmax(0, 1fr); gap: 24px; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .contact { display: none; }
-    .hero h1 { font-size: 38px; }
   }
   /* Телефон */
   @media (max-width: 760px) {
@@ -236,13 +229,8 @@
     .m-tools .search { height: 44px; }
     .main { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
     .side { display: none; }
-    .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; border-radius: 16px; }
-    .hero-text { padding: 24px 20px 22px; }
-    .hero h1 { font-size: 29px; margin-top: 14px; }
-    .hero .sub { font-size: 15px; }
     .actions .btn { flex: 1 1 100%; height: 48px; }
     .facts { grid-template-columns: 1fr; gap: 10px; padding-top: 22px; }
-    .hero-img { order: -1; height: 230px; }
     .bar { flex-wrap: wrap; margin: 28px 0 14px; }
     .bar h2 { font-size: 22px; }
     .bar .right { display: none; }

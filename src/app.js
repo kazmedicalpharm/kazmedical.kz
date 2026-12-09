@@ -49,21 +49,18 @@ $$('[data-lang-dd]').forEach((dd) => {
 
 // ---------- Меню каталога ----------
 const mega = $('#mega'), megaIn = $('#megaIn'), catBtn = $('#catBtn');
-const GROUPS = [
-  { id: 'beds', name: 'Кровати медицинские', made: true, count: KM.models.length, links: KM.models.map((m) => [m.name, m.href, m.kind]), all: ['/krovati-meditsinskie', 'Все кровати и сравнение'] },
-  { id: 'acc', name: 'Аксессуары к кроватям', made: true, count: KM.products.filter((p) => p.kind === 'acc').length, links: KM.products.filter((p) => p.kind === 'acc').map((p) => [p.name, p.href]), all: ['/aksessuary', 'Все аксессуары'] },
-  { id: 'order', name: 'Изготовление под заказ', made: true, count: 8, links: KM.search.filter((s) => s.sub === 'Изготовление под заказ').map((s) => [s.name, s.href]), all: ['/izgotovlenie-pod-zakaz', 'Все направления'] },
-  { id: 'care', name: 'Средства ухода', count: KM.products.filter((p) => p.kind === 'care').length, links: KM.products.filter((p) => p.kind === 'care').map((p) => [p.name, p.href]), all: ['/sredstva-ukhoda', 'Все средства ухода'] },
-  { id: 'docs', name: 'Документы', count: 4, links: [['Регистрационные удостоверения', '/dokumenty#ru'], ['Сертификаты', '/dokumenty#cert'], ['Инструкции', '/dokumenty#manual'], ['Каталоги', '/dokumenty#catalog']], all: ['/dokumenty', 'Все документы'] },
-];
-let megaGroup = 'beds';
+// Разделы каталога по группам (дерево собирает build.mjs). У кроватей рядом с названием — тип модели.
+const GROUPS = KM.tree.flatMap((g) => g.items.map((it) => ({ ...it, group: g.name,
+  links: it.id === 'bed' ? KM.models.map((m) => [m.name, m.href, m.kind]) : it.links,
+  all: [it.href, it.id === 'bed' ? 'Все кровати и сравнение' : 'Весь раздел'] })));
+let megaGroup = 'bed';
 function renderMega() {
   if (!megaIn) return;
   const g = GROUPS.find((x) => x.id === megaGroup);
   const btn = (x) => `<button role="tab" aria-selected="${x.id === megaGroup}" data-g="${x.id}">${x.name} <small>${x.count}</small></button>`;
   megaIn.innerHTML = `
     <div class="mega-groups" role="tablist" aria-label="Разделы каталога">
-      <p class="made">Собственное производство</p>${GROUPS.filter((x) => x.made).map(btn).join('')}<hr>${GROUPS.filter((x) => !x.made).map(btn).join('')}
+      ${KM.tree.map((t, i) => `${i ? '<hr>' : ''}<p class="${t.made ? 'made' : 'grp'}">${t.name}</p>${GROUPS.filter((x) => x.group === t.name).map(btn).join('')}`).join('')}
     </div>
     <div class="mega-sub"><h3>${g.name}</h3><div class="links">${g.links.map(([n, h, k]) => `<a href="${h}">${esc(n)}${k ? `<span>${esc(k.split(',')[0])}</span>` : ''}</a>`).join('')}</div><a class="all" href="${g.all[0]}">${g.all[1]}</a></div>
     <aside class="mega-card"><img src="/assets/img/ward.jpg" alt=""><div><h4>Оснащение отделения</h4><p>Подберём кровати и оснащение под количество мест и подготовим документы для закупки.</p><button data-open-helper="equip">Подобрать с помощником</button></div></aside>`;
@@ -76,7 +73,7 @@ document.addEventListener('click', (e) => { if (mega && !mega.hidden && !e.targe
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMega(); });
 
 // ---------- Поиск ----------
-const POPULAR = ['Kaz Medical Elite', 'кровать с санитарным оснащением', 'колёса', 'регистрационное удостоверение', 'госзакупки'];
+const POPULAR = ['Kaz Medical Elite', 'инвалидная коляска', 'ходунки', 'противопролежневый матрас', 'концентратор кислорода', 'госзакупки'];
 const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", RU = 'йцукенгшщзхъфывапролджэячсмитьбюё';
 const fixLayout = (s) => s.toLowerCase().split('').map((ch) => { const i = EN.indexOf(ch); return i >= 0 ? RU[i] : ch; }).join('');
 const variants = (w) => [w, w.length > 4 ? w.slice(0, -1) : null, w.length > 5 ? w.slice(0, -2) : null].filter(Boolean);
@@ -130,7 +127,8 @@ const drawer = $('#drawer');
 if (drawer) {
   $('#drawerIn').innerHTML = `
     <div class="drawer-top"><a class="logo" href="/"><img class="mark" src="/assets/img/logo-mark.png" alt=""><img class="word" src="/assets/img/logo-word.png" alt="Kaz Medical"></a><button class="x" data-close-drawer aria-label="Закрыть меню">×</button></div>
-    ${GROUPS.map((g, i) => `<details${i === 0 ? ' open' : ''}><summary>${g.name}</summary><div>${g.links.map(([n, h]) => `<a href="${h}">${esc(n)}</a>`).join('')}<a href="${g.all[0]}"><b>${g.all[1]}</b></a></div></details>`).join('')}
+    ${KM.tree.map((t) => `<p class="d-grp">${t.name}</p>${GROUPS.filter((g) => g.group === t.name).map((g) => `<details><summary>${g.name}</summary><div>${g.links.map(([n, h]) => `<a href="${h}">${esc(n)}</a>`).join('')}<a href="${g.all[0]}"><b>${g.all[1]}</b></a></div></details>`).join('')}`).join('')}
+    <a class="d-all" href="/katalog">Весь каталог</a>
     <nav class="d-nav" aria-label="Разделы"><a href="/konstruktor">Конструктор кровати</a><a href="/goszakupki">Госзакупкам</a><a href="/o-kompanii">О компании</a><a href="/proizvodstvo">Производство</a><a href="/proekty">Проекты</a><a href="/dileram">Дилерам</a><a href="/kontakty">Контакты</a></nav>
     <div class="d-contact"><strong>${KM.company.phone}</strong><p>${KM.company.hours}, звонки и WhatsApp</p><div class="soc">${socHTML(false)}</div></div>
     <div class="lang" role="group" aria-label="Язык сайта"><button aria-pressed="false" data-lang2>Қаз</button><button aria-pressed="true">Рус</button><button aria-pressed="false" data-lang2>Eng</button><button aria-pressed="false" data-lang2>中文</button></div>`;
@@ -340,7 +338,7 @@ if (helper) {
 
 // Состояния для скриншотов
 window.__demo = (s) => {
-  if (s === 'menu') openMega('beds');
+  if (s === 'menu') openMega('bed');
   if (s === 'search') { const i = $$('[data-search] input').find((x) => x.offsetParent); i.value = 'кров'; i.focus(); i.dispatchEvent(new Event('input')); }
   if (s === 'drawer') $('#burger').click();
   if (s === 'helper') { window.__helper.openHelper(); $('[data-act="pick"]', hBody).click(); $('[data-act="for-hosp"]', hBody).click(); $('[data-act="need-sanitary"]', hBody).click(); $('[data-act="show"]', hBody).click(); }
