@@ -1,0 +1,30 @@
+
+/* ===== Широкие экраны: сайт занимает весь экран и растёт вместе с ним =====
+   Все размеры в base.css и site.css записаны в px, а build.mjs переводит их в rem (16px = 1rem).
+   До 1440 px корень = 16px, то есть вид не меняется. Шире корень плавно растёт, и с ним — шрифты,
+   отступы, кнопки, карточки: 1920 → ×1.1, 2560 → ×1.23, 3440 → ×1.41, предел ×1.5.
+   Этот файл в rem не переводится. */
+html { font-size: 16px; }
+.w4 { display: none; }
+@media (min-width: 1441px) {
+  html { font-size: min(24px, calc(16px + (100vw - 1440px) * .0033)); }
+  .wrap { max-width: none; padding-left: 5vw; padding-right: 5vw; }
+  .wrap.f-legal { padding-right: calc(5vw + 11rem); } /* место под кнопку «Помощник» */
+  .proj figure img { height: auto; aspect-ratio: 2.2; max-height: 84vh; object-position: 50% 50%; }
+  .pricebox .actions .btn { flex: 1 1 auto; white-space: nowrap; }
+}
+/* Больше карточек в ряд: в каталоге — сколько помещается, в подборках из 4 и 8 товаров — ровно 4 */
+@media (min-width: 1800px) {
+  .grid:not(.list) { grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); }
+  .grid.grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .w4 { display: flex; }
+  .hero h1 { font-size: 3.5rem; }
+  .hero .sub { max-width: 40rem; font-size: 1.125rem; }
+  /* Страница товара: заголовок блока слева, содержание справа — без пустой половины экрана */
+  .pblock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr); column-gap: 2.5rem; align-items: start; }
+  .pblock > :not(h2) { grid-column: 2; margin-top: 0; }
+  .pblock > .cfg { grid-column: 1 / -1; }
+  .main .pblock { display: block; } /* в узкой колонке рядом с меню — как раньше */
+  .pblock .spec-table, .pblock .kit { max-width: none; }
+  .pblock .prose { max-width: 56rem; }
+}

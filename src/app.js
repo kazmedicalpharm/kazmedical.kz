@@ -223,7 +223,7 @@ $$('[data-gallery]').forEach((g) => {
   g.addEventListener('click', (e) => {
     const b = e.target.closest('[data-src]');
     if (!b) return;
-    if (b.dataset.srcset) { main.sizes = '(max-width: 1000px) 100vw, 820px'; main.srcset = b.dataset.srcset; }
+    if (b.dataset.srcset) { main.sizes = '(max-width: 1000px) 100vw, (max-width: 1440px) 820px, 50vw'; main.srcset = b.dataset.srcset; }
     main.src = b.dataset.src;
     $$('[data-src]', g).forEach((x) => x.setAttribute('aria-current', x === b));
   });

@@ -15,17 +15,25 @@ const PW = [['xs', 480], ['s', 800], ['m', 1200], ['', 1600], ['l', 2400]];
 const pSrc = (id, suf = '') => `/assets/img/p/${id}${suf ? '-' + suf : ''}.webp`;
 const pSet = (id) => PW.map(([suf, w]) => `${pSrc(id, suf)} ${w}w`).join(', ');
 const SZ = {
-  card: '(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 420px',
-  model: '(max-width: 760px) 46vw, (max-width: 1180px) 30vw, 270px',
-  hero: '(max-width: 1000px) 100vw, 840px',
-  gallery: '(max-width: 1000px) 100vw, 820px',
-  fig: '(max-width: 760px) 100vw, 640px',
+  card: '(max-width: 760px) 92vw, (max-width: 1180px) 46vw, (max-width: 1440px) 420px, 24vw',
+  model: '(max-width: 760px) 46vw, (max-width: 1180px) 30vw, (max-width: 1440px) 270px, 18vw',
+  hero: '(max-width: 1000px) 100vw, (max-width: 1440px) 840px, 58vw',
+  gallery: '(max-width: 1000px) 100vw, (max-width: 1440px) 820px, 50vw',
+  fig: '(max-width: 760px) 100vw, (max-width: 1440px) 640px, 50vw',
   thumb: '140px',
 };
 const pic = (id, sizes, { alt = '', eager = false } = {}) =>
   `<img src="${pSrc(id, 's')}" srcset="${pSet(id)}" sizes="${sizes}" alt="${esc(alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"'}>`;
-const wardImg = (alt) => `<img src="/assets/img/ward.webp" srcset="/assets/img/ward-m.webp 1000w, /assets/img/ward.webp 1448w" sizes="(max-width: 1360px) 100vw, 1300px" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+const wardImg = (alt) => `<img src="/assets/img/ward.webp" srcset="/assets/img/ward-m.webp 1000w, /assets/img/ward.webp 1448w" sizes="(max-width: 1360px) 100vw, (max-width: 1440px) 1300px, 90vw" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const thumbs = (ids) => `<div class="thumbs">${ids.map((p, j) => `<button data-src="${pSrc(p, 's')}" data-srcset="${pSet(p)}" aria-current="${j === 0}">${pic(p, SZ.thumb)}</button>`).join('')}</div>`;
+
+// Размеры в px → rem (16px = 1rem): на широких экранах корневой шрифт растёт (src/wide.css), и весь сайт вместе с ним.
+// Условия @media и линии до 2px остаются в px.
+const n2rem = (n) => `${+(n / 16).toFixed(5)}rem`;
+const toRem = (css) => css.replace(/@media[^{]*\{|(\d*\.?\d+)px\b/g, (m, n) => (n === undefined || +n <= 2 ? m : n2rem(n)));
+const htmlRem = (html) => html
+  .replace(/ style="[^"]*"/g, toRem)
+  .replace(/<svg width="([\d.]+)" height="([\d.]+)"/g, (m, w, h) => `<svg width="${n2rem(w)}" height="${n2rem(h)}"`);
 
 // ---------- Данные ----------
 const COMPANY = {
@@ -238,7 +246,7 @@ ${cfg ? '<script type="module" src="/assets/cfg.js"></script>' : ''}
 </body>
 </html>`;
   const file = path === '/' ? 'index.html' : `${path.slice(1)}.html`;
-  writeFileSync(`${OUT}/${file}`, html);
+  writeFileSync(`${OUT}/${file}`, htmlRem(html));
   return file;
 }
 
@@ -272,6 +280,8 @@ function phImg(img, sizes, alt, made, eager = false) {
   return pic(img.pid, sizes, { alt, eager });
 }
 
+// Подборка товаров: 3 в ряд, на широких экранах — 4 (добавочные карточки с классом w4 видны только там)
+const wideCards = (list, base) => list.map((p, i) => (i < base ? card(p) : card(p).replace('class="card', 'class="w4 card'))).join('');
 function card(p) {
   return `<article class="card" data-kind="${p.kind}" data-sections="${p.f.sections || ''}" data-drive="${p.f.drive || ''}" data-sanitary="${p.f.sanitary ? 1 : 0}" data-wheels="${p.f.wheels ? 1 : 0}">
     <a class="ph${p.img.x || p.img.none ? ' ph--w' : ''}" href="${p.href}">${phImg(p.img, SZ.card, p.name, p.made)}${p.made ? '<span class="made-tag">Сделано в Казахстане</span>' : ''}</a>
@@ -343,7 +353,7 @@ function heroBlock() {
       <div class="actions"><a class="btn btn-main" href="/katalog">Перейти в каталог</a><a class="btn btn-line" href="/zayavka">Запросить КП</a></div>
     </div>
     <div class="hero-img">
-      <picture><img src="/assets/img/hero/set-1300.webp" srcset="/assets/img/hero/set-900.webp 900w, /assets/img/hero/set-1300.webp 1300w, /assets/img/hero/set-1752.webp 1752w" sizes="(max-width: 1100px) 100vw, 760px" width="1752" height="897" alt="Медицинская кровать Kaz Medical с аксессуарами: ограждения, столик, спинки, колёса, стойки" fetchpriority="high"></picture>
+      <picture><img src="/assets/img/hero/set-1300.webp" srcset="/assets/img/hero/set-900.webp 900w, /assets/img/hero/set-1300.webp 1300w, /assets/img/hero/set-1752.webp 1752w" sizes="(max-width: 1100px) 100vw, (max-width: 1440px) 760px, 50vw" width="1752" height="897" alt="Медицинская кровать Kaz Medical с аксессуарами: ограждения, столик, спинки, колёса, стойки" fetchpriority="high"></picture>
       <div class="stamp" aria-hidden="true"><img src="/assets/img/logo-mark.png" alt=""><b>Сделано<br>в Казахстане</b><small>Алматы · с 2022</small></div>
     </div>
   </div>
@@ -373,9 +383,9 @@ pages.push(page({
     <div class="bar"><h2>Линейка кроватей</h2><div class="right"><a class="link" style="margin:0" href="/krovati-meditsinskie#sravnenie">Сравнить модели</a></div></div>
     <div class="line">${MODELS.map(modelCard).join('')}</div>
     <div class="bar"><h2>Аксессуары и оснащение</h2><div class="right"><a class="link" style="margin:0" href="/aksessuary">Все аксессуары</a></div></div>
-    <div class="grid">${PRODUCTS.filter((p) => p.kind === 'acc').slice(0, 3).map(card).join('')}</div>
+    <div class="grid grid--4">${wideCards(PRODUCTS.filter((p) => p.kind === 'acc').slice(0, 4), 3)}</div>
     <div class="bar"><h2>Реабилитация и уход</h2><div class="right"><a class="link" style="margin:0" href="/katalog#rehab">Все разделы</a></div></div>
-    <div class="grid">${['elektricheskaya-kolyaska-vysokaya-spinka', 'podemnik-dlya-peremeshcheniya', 'khodunki-s-vyemkoy', 'kreslo-tualet', 'matras-protivoprolezhnevyy-yacheistyy', 'longfian-jay-5bw'].map((id) => card(PRODUCTS.find((p) => p.id === id))).join('')}</div>
+    <div class="grid grid--4">${wideCards(['elektricheskaya-kolyaska-vysokaya-spinka', 'podemnik-dlya-peremeshcheniya', 'khodunki-s-vyemkoy', 'kreslo-tualet', 'matras-protivoprolezhnevyy-yacheistyy', 'longfian-jay-5bw', 'rollator', 'lestnichnyy-podemnik'].map((id) => PRODUCTS.find((p) => p.id === id)), 6)}</div>
   </main>
 </div>
 <section class="sec sec--soft" id="konstruktor">
@@ -536,7 +546,7 @@ pages.push(secPage(secOf('mebel'), FURNITURE.lead, `<div class="pblock" style="b
 SUPPLY.forEach((sup) => pages.push(secPage(secOf(sup.id), `${sup.lead}${sup.group === 'rehab' ? ' Поставляем вместе с кроватями и мебелью собственного производства.' : ''}`)));
 
 // Страница товара: аксессуар, средство ухода или поставляемый товар
-const related = (p) => { const list = inSec(p.kind).filter((x) => x.id !== p.id).slice(0, 3); return list.length ? `<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Ещё в разделе «${secOf(p.kind).name}»</h2></div><a class="link" href="/${secOf(p.kind).slug}">Весь раздел</a></div><div class="grid">${list.map(card).join('')}</div></div></section>` : ''; };
+const related = (p) => { const list = inSec(p.kind).filter((x) => x.id !== p.id).slice(0, 4); return list.length ? `<section class="sec sec--soft"><div class="wrap"><div class="sec-top"><div><h2>Ещё в разделе «${secOf(p.kind).name}»</h2></div><a class="link" href="/${secOf(p.kind).slug}">Весь раздел</a></div><div class="grid grid--4">${wideCards(list, 3)}</div></div></section>` : ''; };
 [...ACCESSORIES.map((a) => ({ ...PRODUCTS.find((p) => p.id === a.id), photos: a.photos, opt: a.opt, lead: a.lead })), ...PRODUCTS.filter((p) => !['bed', 'acc', 'mebel'].includes(p.kind))].forEach((p) => {
   const sec = secOf(p.kind), isAcc = p.kind === 'acc';
   const gallery = p.photos
@@ -739,7 +749,7 @@ writeFileSync(`${OUT}/assets/data.js`, `window.KM=${JSON.stringify({
   tree: TREE,
   search: SEARCH,
 })};`);
-writeFileSync(`${OUT}/assets/styles.css`, readFileSync('src/base.css', 'utf8') + readFileSync('src/site.css', 'utf8'));
+writeFileSync(`${OUT}/assets/styles.css`, toRem(readFileSync('src/base.css', 'utf8') + readFileSync('src/site.css', 'utf8')) + readFileSync('src/wide.css', 'utf8'));
 writeFileSync(`${OUT}/robots.txt`, 'User-agent: *\nDisallow: /\n');
 execFileSync(process.execPath, ['node_modules/esbuild/bin/esbuild', 'src/app.js', '--bundle', '--minify', '--outfile=site/assets/app.js'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['node_modules/esbuild/bin/esbuild', 'src/configurator.js', '--bundle', '--minify', '--format=esm', '--outfile=site/assets/cfg.js'], { stdio: 'inherit' });
