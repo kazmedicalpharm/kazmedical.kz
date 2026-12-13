@@ -172,7 +172,7 @@ function footer(band = true) {
     <h2>Подберём оснащение под вашу задачу</h2>
     <p>Палата, отделение или уход на дому — расскажите, что нужно, и менеджер подготовит предложение. Быстрее всего — в WhatsApp.</p>
     <div class="cta-actions">
-      <a class="cta-wa" href="#" data-wa>${svgWa}Написать в WhatsApp</a>
+      <a class="cta-wa" href="https://wa.me/${COMPANY.phoneHref.slice(1)}" target="_blank" rel="noopener" data-wa>${svgWa}Написать в WhatsApp</a>
       <a class="cta-line" href="tel:${COMPANY.phoneHref}">${svgPhone}${COMPANY.phone}</a>
       <a class="cta-line" href="mailto:${COMPANY.email}">${svgMail}${COMPANY.email}</a>
     </div>
@@ -197,7 +197,7 @@ function footer(band = true) {
     <div class="f-col">
       <h3>Связаться</h3>
       <ul class="f-contacts">
-        <li><a href="#" data-wa>${svgWa}WhatsApp</a></li>
+        <li><a href="https://wa.me/${COMPANY.phoneHref.slice(1)}" target="_blank" rel="noopener" data-wa>${svgWa}WhatsApp</a></li>
         ${[[COMPANY.phone, COMPANY.phoneHref], [COMPANY.phone2, '+77071997977'], [COMPANY.phone3, '+77475469027']].map(([n, h]) => `<li><a href="tel:${h}">${svgPhone}${n}</a></li>`).join('')}
         <li><a href="mailto:${COMPANY.email}">${svgMail}${COMPANY.email}</a></li>
         <li class="f-note">${svgClock}${COMPANY.hours}</li>
@@ -237,6 +237,7 @@ function page({ path, title, desc, active, body, hero = '', cfg = false, band = 
 <script>window.__errors=[];addEventListener('error',function(e){__errors.push(e.message)});</script>
 </head>
 <body>
+<div class="quick"><div class="wrap"><a class="q-tel" href="tel:${COMPANY.phoneHref}" aria-label="Позвонить: ${COMPANY.phone}">${svgPhone}${COMPANY.phone}</a><a class="q-wa" href="https://wa.me/${COMPANY.phoneHref.slice(1)}" target="_blank" rel="noopener" data-wa>${svgWa}WhatsApp</a></div></div>
 ${hero ? `<div class="top">${header(active)}${hero}</div>` : header(active)}
 ${body}
 ${footer(band)}
@@ -513,7 +514,7 @@ MODELS.forEach((m, i) => {
       <div class="pricebox">
         <strong>Цена по запросу</strong>
         <p>Стоимость зависит от комплектации и количества. Для закупок подготовим коммерческое предложение и документы.</p>
-        <div class="actions"><button class="btn btn-main" data-add="${m.id}">В корзину</button><a class="btn btn-line" href="#komplektatsiya">Собрать комплектацию</a><a class="btn btn-wa" href="#" data-wa>WhatsApp</a></div>
+        <div class="actions"><button class="btn btn-main" data-add="${m.id}">В корзину</button><a class="btn btn-line" href="#komplektatsiya">Собрать комплектацию</a><a class="btn btn-wa" href="https://wa.me/${COMPANY.phoneHref.slice(1)}" target="_blank" rel="noopener" data-wa>WhatsApp</a></div>
       </div>
     </div>
   </div>
@@ -562,7 +563,7 @@ const related = (p) => { const list = inSec(p.kind).filter((x) => x.id !== p.id)
       <h1>${p.name}</h1>
       <p class="lead">${p.lead}</p>
       ${isAcc ? `<h3 style="margin-top:24px;font-size:17px">Совместимость с моделями</h3><ul class="keyspecs">${compat(p.opt).map(([n, v]) => `<li><span>${n}</span><span>${v}</span></li>`).join('')}</ul>` : ''}
-      <div class="pricebox"><strong>Цена по запросу</strong><p>${isAcc ? 'Поставляется отдельно или вместе с кроватями.' : 'Характеристики, наличие и сроки поставки уточнит менеджер. Можно заказать вместе с кроватями и мебелью нашего производства.'}</p><div class="actions"><button class="btn btn-main" data-add="${p.id}">В корзину</button><a class="btn btn-wa" href="#" data-wa>WhatsApp</a></div></div>
+      <div class="pricebox"><strong>Цена по запросу</strong><p>${isAcc ? 'Поставляется отдельно или вместе с кроватями.' : 'Характеристики, наличие и сроки поставки уточнит менеджер. Можно заказать вместе с кроватями и мебелью нашего производства.'}</p><div class="actions"><button class="btn btn-main" data-add="${p.id}">В корзину</button><a class="btn btn-wa" href="https://wa.me/${COMPANY.phoneHref.slice(1)}" target="_blank" rel="noopener" data-wa>WhatsApp</a></div></div>
     </div>
   </div>
 </div>
@@ -584,7 +585,7 @@ FURNITURE.items.forEach((it) => {
       <h1>${it.name}</h1>
       <p class="lead">${it.lead}</p>
       ${it.kinds ? `<h3 style="margin-top:24px;font-size:17px">Исполнение</h3><ul class="keyspecs">${it.kinds.map((k) => `<li><span>${k}</span><span>по размерам заказчика</span></li>`).join('')}</ul>` : ''}
-      <div class="pricebox"><strong>Цена — после расчёта</strong><p>Изготавливаем в Алматы по вашим размерам или технической спецификации закупки. Пришлите задание — назовём стоимость и сроки.</p><div class="actions"><a class="btn btn-main" href="#raschet">Запросить расчёт</a><button class="btn btn-line" data-add="${it.id}">В корзину</button><a class="btn btn-wa" href="#" data-wa>WhatsApp</a></div></div>
+      <div class="pricebox"><strong>Цена — после расчёта</strong><p>Изготавливаем в Алматы по вашим размерам или технической спецификации закупки. Пришлите задание — назовём стоимость и сроки.</p><div class="actions"><a class="btn btn-main" href="#raschet">Запросить расчёт</a><button class="btn btn-line" data-add="${it.id}">В корзину</button><a class="btn btn-wa" href="https://wa.me/${COMPANY.phoneHref.slice(1)}" target="_blank" rel="noopener" data-wa>WhatsApp</a></div></div>
     </div>
   </div>
   <section class="pblock" style="border-bottom:0"><h2>Как мы работаем с заказом</h2>${ORDER_STEPS}</section>

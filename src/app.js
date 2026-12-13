@@ -16,7 +16,16 @@ function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
-// ---------- Иконки связи (ссылки добавим, когда клиент подтвердит) ----------
+// ---------- WhatsApp: сайт без сервера, поэтому заявка уходит сообщением менеджеру ----------
+const waLink = (text) => `https://wa.me/${KM.company.phoneHref.slice(1)}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+const mailLink = (subject, text) => `mailto:${KM.company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`;
+// Приветствие с кнопок WhatsApp: на странице товара подставляем его название
+const waHello = () => {
+  const h1 = $('.product h1');
+  return `Здравствуйте! Пишу с сайта kazmedical.kz.${h1 ? ` Интересует: ${h1.textContent.trim()}.` : ''}`;
+};
+
+// ---------- Иконки связи (карты и Instagram добавим, когда клиент пришлёт ссылки) ----------
 const SOC = [
   { k: 'wa', label: 'WhatsApp', svg: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.4.2-1.5l-.6-.4Z"/></svg>' },
   { k: 'tel', label: 'Позвонить', svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8Z"/></svg>' },
@@ -33,8 +42,9 @@ document.addEventListener('click', (e) => {
   if (!a) return;
   const k = a.dataset.socLink || 'wa';
   if (k === 'tel') { a.setAttribute('href', `tel:${KM.company.phoneHref}`); return; }
+  if (k === 'wa') { a.href = waLink(waHello()); a.target = '_blank'; a.rel = 'noopener'; return; }
   e.preventDefault();
-  toast(k === 'wa' ? 'WhatsApp подключим после согласования номера' : 'Ссылка появится в рабочей версии сайта');
+  toast('Ссылка появится в рабочей версии сайта');
 });
 $$('[data-lang]').forEach((b) => b.addEventListener('click', () => toast('Казахская, английская и китайская версии — на следующем этапе')));
 // Выпадающий список языков в шапке
@@ -207,10 +217,27 @@ document.addEventListener('change', (e) => {
 updateCount();
 renderCart();
 
-// ---------- Формы: в демо-версии заявка не отправляется ----------
+// ---------- Формы: собираем текст заявки и открываем WhatsApp менеджера ----------
+const CUSTOMER = { gov: 'Госучреждение', biz: 'Компания', person: 'Частное лицо' };
+const cartText = () => loadCart().map((i, n) => {
+  const o = (i.options || []).map((k) => KM.options[k].name.toLowerCase()).join(', ');
+  return `${n + 1}. ${i.name} — ${i.qty} шт.${i.options ? ` (${o ? 'оснащение: ' + o : 'базовая комплектация'})` : ''}`;
+}).join('\n');
 $$('[data-form]').forEach((f) => f.addEventListener('submit', (e) => {
   e.preventDefault();
-  f.innerHTML = '<p class="ok">Спасибо! Заявка принята. В рабочей версии она сразу придёт менеджеру в Telegram и сохранится в журнале заявок.</p>';
+  const d = new FormData(f);
+  const v = (k) => String(d.get(k) || '').trim();
+  const title = $('h3', f).textContent.trim();
+  const rows = [['Заказчик', CUSTOMER[v('type')]], ['Организация', v('org')], ['Контактное лицо', v('name')], ['Телефон', v('phone')], ['Город', v('city')], ['Комментарий', v('msg')]];
+  const cart = $('[data-cart-list]') ? cartText() : '';
+  const text = [`Заявка с сайта kazmedical.kz\n${title}`, rows.filter(([, x]) => x).map(([k, x]) => `${k}: ${x}`).join('\n'), cart && `Корзина:\n${cart}`].filter(Boolean).join('\n\n');
+  const url = waLink(text);
+  window.open(url, '_blank', 'noopener');
+  // Заявка уходит только после «Отправить» в WhatsApp, поэтому форму не очищаем и не пишем «принята»
+  let box = $('.ok', f);
+  if (!box) { box = document.createElement('div'); box.className = 'ok'; box.setAttribute('role', 'status'); f.append(box); }
+  box.innerHTML = `<b>Остался один шаг: нажмите «Отправить» в WhatsApp.</b><p>Текст заявки уже готов. Если WhatsApp не открылся, выберите удобный способ:</p><div class="ok-links"><a href="${esc(url)}" target="_blank" rel="noopener">Открыть WhatsApp</a><a href="${esc(mailLink(`Заявка с сайта: ${title}`, text))}">Отправить письмом</a><a href="tel:${KM.company.phoneHref}">Позвонить</a></div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }));
 $$('[data-order]').forEach((b) => b.addEventListener('click', () => {
   const t = $('[data-form] textarea');
@@ -304,7 +331,7 @@ if (helper) {
     price() { bot('Цены зависят от комплектации и количества, поэтому на сайте указано «по запросу». Оставьте номер — менеджер пришлёт расчёт.'); opts([['lead', 'Оставить номер', 'go'], ['contact', 'Написать в WhatsApp']]); },
     delivery() { bot('Доставку и сборку считаем под ваш объём и город. Менеджер назовёт условия вместе с коммерческим предложением.'); opts([['lead', 'Оставить номер', 'go'], ['start', 'Начать сначала']]); },
     contact() { bot(`Выберите удобный способ связи:<div class="h-soc" style="margin-top:10px">${socHTML(false)}</div>`); },
-    lead() { bot(`Напишите номер телефона в поле ниже — менеджер свяжется в рабочее время, ${KM.company.hours.toLowerCase()}.`); $('#hInput').focus(); },
+    lead() { bot(`Напишите номер телефона в поле ниже: подготовлю сообщение менеджеру. Он отвечает в рабочее время, ${KM.company.hours}.`); $('#hInput').focus(); },
   };
   hBody.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -321,8 +348,10 @@ if (helper) {
     if (!text) return;
     me(text);
     input.value = '';
-    if (text.replace(/\D/g, '').length >= 10) bot('Спасибо! Передали заявку менеджеру, он свяжется с вами в рабочее время.');
-    else bot('Передам вопрос менеджеру. Чтобы он ответил, оставьте номер телефона или напишите в WhatsApp.');
+    const isPhone = text.replace(/\D/g, '').length >= 10;
+    const picked = [st.for && (st.for === 'hosp' ? 'для клиники' : 'для ухода дома'), ...NEEDS.filter(([id]) => st.needs.has(id)).map(([, l]) => l.toLowerCase())].filter(Boolean).join(', ');
+    const msg = ['Здравствуйте! Пишу с сайта kazmedical.kz.', isPhone ? `Прошу связаться со мной: ${text}` : text, picked && `Подбираю кровать: ${picked}`].filter(Boolean).join('\n');
+    bot(`${isPhone ? 'Сообщение с вашим номером готово.' : 'На этот вопрос ответит менеджер.'} Нажмите кнопку и отправьте его в WhatsApp.<a class="h-wa" href="${esc(waLink(msg))}" target="_blank" rel="noopener">Отправить в WhatsApp</a>`);
   });
   const openHelper = (start = 'start') => {
     helper.hidden = false;
